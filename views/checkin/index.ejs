@@ -1,0 +1,122 @@
+<%- include('../partials/header') %>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Kontrol Pintu Masuk</span>
+    <h1>Validasi Check-in</h1>
+    <p>Pindai QR Code peserta menggunakan kamera atau masukkan kode tiket secara manual.</p>
+  </div>
+  <span class="camera-status" id="camera-status" aria-live="polite">
+    <span class="status-dot" aria-hidden="true"></span>
+    <span data-camera-status-text>Kamera Nonaktif</span>
+  </span>
+</div>
+
+<section class="scanner-layout">
+  <div class="panel">
+    <div class="card-head">
+      <div>
+        <h2>Pemindai Kamera</h2>
+        <p>Arahkan kamera ke QR Code pada e-ticket peserta.</p>
+      </div>
+      <svg class="icon icon-lg muted" aria-hidden="true"><use href="#icon-camera"/></svg>
+    </div>
+
+    <div id="reader" class="scanner-viewport" aria-label="Area pratinjau kamera pemindai QR"></div>
+
+    <div class="scanner-actions">
+      <button class="btn btn-primary" id="start-scan" type="button">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-camera"/></svg>
+        <span>Aktifkan Kamera</span>
+      </button>
+      <button class="btn btn-secondary" id="stop-scan" type="button">
+        <span>Hentikan Kamera</span>
+      </button>
+    </div>
+
+    <small class="helper-text">Akses kamera memerlukan izin browser pada localhost atau koneksi HTTPS.</small>
+  </div>
+
+  <div class="panel">
+    <div class="card-head">
+      <div>
+        <h2>Input Kode Manual</h2>
+        <p>Gunakan apabila kamera tidak tersedia atau QR sulit terbaca.</p>
+      </div>
+      <svg class="icon icon-lg muted" aria-hidden="true"><use href="#icon-qr"/></svg>
+    </div>
+
+    <form id="manual-form">
+      <div class="form-group">
+        <label for="ticket-code">Kode Tiket</label>
+        <input
+          id="ticket-code"
+          class="form-control mono"
+          name="ticket_code"
+          placeholder="Contoh: EVT-DEMO-0001"
+          maxlength="40"
+          autocomplete="off"
+          required
+        >
+      </div>
+      <button class="btn btn-dark btn-full" type="submit">
+        <span>Validasi Tiket</span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+      </button>
+    </form>
+
+    <div id="scan-result" class="scan-result" aria-live="polite">
+      <strong>Menunggu Pemindaian</strong>
+      <p>Hasil validasi akan ditampilkan di sini secara otomatis.</p>
+    </div>
+  </div>
+</section>
+
+<section class="panel">
+  <div class="card-head">
+    <div>
+      <h2>Riwayat Check-in Terbaru</h2>
+      <p>10 aktivitas pemindaian terakhir yang tercatat pada sistem.</p>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode Tiket</th>
+          <th>Peserta</th>
+          <th>Event</th>
+          <th>Hasil</th>
+          <th>Waktu (WIB)</th>
+        </tr>
+      </thead>
+      <tbody id="recent-logs-body">
+        <% if (recentLogs && recentLogs.length) { %>
+          <% recentLogs.forEach((log) => { %>
+            <%
+              const badgeClass = log.result === 'success' ? 'status-success' : log.result === 'duplicate' ? 'status-warning' : 'status-danger';
+              const badgeLabel = log.result === 'success' ? 'Berhasil' : log.result === 'duplicate' ? 'Duplikat' : 'Tidak Valid';
+            %>
+            <tr>
+              <td class="mono"><%= log.ticket_code || log.attempted_code || '-' %></td>
+              <td><%= log.attendee_name || 'Tidak dikenal' %></td>
+              <td><%= log.event_title || '-' %></td>
+              <td><span class="status-badge <%= badgeClass %>"><%= badgeLabel %></span></td>
+              <td><%= log.scan_time %></td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="5" class="empty-cell">Belum ada aktivitas check-in tercatat.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
+<script src="/js/checkin.js" defer></script>
+
+<%- include('../partials/footer') %>

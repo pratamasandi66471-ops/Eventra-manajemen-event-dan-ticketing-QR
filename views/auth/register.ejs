@@ -1,0 +1,66 @@
+<%- include('../partials/header') %>
+
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">Pendaftaran Peserta</span>
+    <h1>Buat akun untuk mulai memesan tiket.</h1>
+    <p>Akun peserta memudahkan Anda menyimpan seluruh e-ticket QR Code dan riwayat pemesanan event.</p>
+
+    <ul class="auth-feature-list">
+      <li>
+        <svg class="icon" aria-hidden="true"><use href="#icon-ticket"/></svg>
+        <span>Simpan dan cetak tiket digital kapan saja.</span>
+      </li>
+      <li>
+        <svg class="icon" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        <span>Pantau jadwal acara dalam zona waktu WIB (Asia/Jakarta).</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="panel auth-card">
+    <h2>Buat akun baru</h2>
+    <p class="muted">Pendaftaran publik otomatis menetapkan peran sebagai peserta.</p>
+
+    <form action="/auth/register" method="POST" data-loading-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="form-group">
+        <label for="register-name">Nama Lengkap</label>
+        <input id="register-name" class="form-control" type="text" name="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda">
+      </div>
+
+      <div class="form-group">
+        <label for="register-email">Email</label>
+        <input id="register-email" class="form-control" type="email" name="email" required maxlength="160" autocomplete="email" placeholder="nama@email.com">
+      </div>
+
+      <div class="form-group">
+        <label for="register-password">Kata Sandi</label>
+        <div class="password-field">
+          <input id="register-password" class="form-control" type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Minimal 8 karakter">
+          <button
+            class="password-toggle"
+            type="button"
+            data-password-toggle="register-password"
+            aria-label="Tampilkan kata sandi"
+            aria-pressed="false"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" type="submit" data-loading-text="Mendaftarkan...">
+        <span>Daftar Akun</span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      Sudah memiliki akun? <a href="/auth/login">Masuk di sini</a>
+    </p>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

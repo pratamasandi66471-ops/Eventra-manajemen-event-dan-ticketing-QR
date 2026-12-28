@@ -1,0 +1,45 @@
+<%- include('../partials/header') %>
+
+<div class="page-heading">
+  <div>
+    <span class="eyebrow">Riwayat Pemesanan</span>
+    <h1>Tiket Saya</h1>
+    <p>Seluruh e-ticket yang telah Anda pesan beserta status validasi check-in.</p>
+  </div>
+  <div class="heading-actions">
+    <a class="btn btn-secondary" href="/events">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-plus"/></svg>
+      <span>Cari Event Lain</span>
+    </a>
+  </div>
+</div>
+
+<% if (tickets.length) { %>
+  <div class="ticket-list">
+    <% tickets.forEach((ticket) => { %>
+      <a class="ticket-row" href="/tickets/<%= ticket.id %>">
+        <div class="ticket-icon">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+        </div>
+        <div class="ticket-info">
+          <strong><%= ticket.event_title %></strong>
+          <span class="mono"><%= ticket.ticket_code %> · <%= ticket.quantity %> tiket · <%= money(ticket.total_price) %></span>
+          <small><%= formatDateID(ticket.event_date) %> · <%= ticket.location %></small>
+        </div>
+        <span class="status-badge <%= ticket.status %>"><%= ticket.statusLabel %></span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-up-right"/></svg>
+      </a>
+    <% }) %>
+  </div>
+<% } else { %>
+  <div class="empty-state">
+    <div class="empty-icon">
+      <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+    </div>
+    <h2>Belum ada tiket</h2>
+    <p>Anda belum memesan tiket event apa pun. Jelajahi daftar acara yang tersedia untuk mulai memesan.</p>
+    <a class="btn btn-primary" href="/events">Jelajahi Event</a>
+  </div>
+<% } %>
+
+<%- include('../partials/footer') %>

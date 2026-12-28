@@ -1,0 +1,75 @@
+<%- include('../partials/header') %>
+
+<section class="auth-layout">
+  <div class="auth-copy">
+    <span class="eyebrow">Akses Akun Eventra</span>
+    <h1>Kelola event dan tiket dalam satu tempat.</h1>
+    <p>Masuk untuk memesan e-ticket, memantau kuota acara, atau memvalidasi kehadiran peserta di lokasi.</p>
+
+    <ul class="auth-feature-list">
+      <li>
+        <svg class="icon" aria-hidden="true"><use href="#icon-qr"/></svg>
+        <span>Tiket digital dilengkapi QR Code unik untuk setiap pemesanan.</span>
+      </li>
+      <li>
+        <svg class="icon" aria-hidden="true"><use href="#icon-shield"/></svg>
+        <span>Validasi check-in real-time mencegah penggunaan tiket ganda.</span>
+      </li>
+      <li>
+        <svg class="icon" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+        <span>Pencatatan transaksi dan kuota terjamin konsisten.</span>
+      </li>
+    </ul>
+  </div>
+
+  <div class="panel auth-card">
+    <h2>Masuk ke akun</h2>
+    <p class="muted">Gunakan email dan kata sandi akun Eventra Anda.</p>
+
+    <form action="/auth/login" method="POST" data-loading-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="form-group">
+        <label for="login-email">Email</label>
+        <input id="login-email" class="form-control" type="email" name="email" required autocomplete="email" placeholder="nama@email.com">
+      </div>
+
+      <div class="form-group">
+        <label for="login-password">Kata Sandi</label>
+        <div class="password-field">
+          <input id="login-password" class="form-control" type="password" name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi">
+          <button
+            class="password-toggle"
+            type="button"
+            data-password-toggle="login-password"
+            aria-label="Tampilkan kata sandi"
+            aria-pressed="false"
+          >
+            <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-full" type="submit" data-loading-text="Memproses...">
+        <span>Masuk</span>
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+      </button>
+    </form>
+
+    <p class="auth-switch">
+      Belum memiliki akun? <a href="/auth/register">Daftar sebagai peserta</a>
+    </p>
+
+    <% if (typeof showDemoHint !== 'undefined' && showDemoHint) { %>
+      <div class="demo-credentials">
+        <strong>Akun Demo (Mode Pengembangan)</strong>
+        <div><span>Admin</span><span class="mono">admin@eventra.test</span></div>
+        <div><span>Staff</span><span class="mono">staff@eventra.test</span></div>
+        <div><span>Peserta</span><span class="mono">peserta@eventra.test</span></div>
+        <div><span>Kata sandi default</span><span class="mono">Eventra123!</span></div>
+      </div>
+    <% } %>
+  </div>
+</section>
+
+<%- include('../partials/footer') %>

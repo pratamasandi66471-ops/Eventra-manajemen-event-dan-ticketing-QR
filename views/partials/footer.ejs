@@ -1,0 +1,23 @@
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>© <%= new Date().getFullYear() %> Eventra · Manajemen Event &amp; Ticketing QR Code</span>
+      <span>Dikembangkan oleh M Sandi Pratama (112411049)</span>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-modal-title" hidden>
+    <div class="modal-card">
+      <h3 id="confirm-modal-title">Konfirmasi Tindakan</h3>
+      <p id="confirm-modal-message">Apakah Anda yakin ingin melanjutkan tindakan ini?</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" type="button" id="confirm-modal-cancel">Batal</button>
+        <button class="btn btn-danger" type="button" id="confirm-modal-confirm">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/app.js" defer></script>
+</body>
+</html>

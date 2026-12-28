@@ -1,0 +1,172 @@
+<%- include('../partials/header') %>
+
+<div class="page-heading no-print">
+  <div>
+    <span class="eyebrow">Analitik &amp; Laporan</span>
+    <h1>Laporan Event</h1>
+    <p>Ringkasan penjualan tiket, pendapatan, dan tingkat kehadiran peserta.</p>
+  </div>
+  <div class="heading-actions">
+    <a
+      class="btn btn-secondary btn-sm"
+      href="/reports/export/sales.csv?event_id=<%= encodeURIComponent(filters.eventId) %>&from=<%= encodeURIComponent(filters.from) %>&to=<%= encodeURIComponent(filters.to) %>"
+    >
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>
+      <span>CSV Penjualan</span>
+    </a>
+    <a
+      class="btn btn-secondary btn-sm"
+      href="/reports/export/attendance.csv?event_id=<%= encodeURIComponent(filters.eventId) %>&from=<%= encodeURIComponent(filters.from) %>&to=<%= encodeURIComponent(filters.to) %>"
+    >
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>
+      <span>CSV Kehadiran</span>
+    </a>
+    <button class="btn btn-primary btn-sm" type="button" data-print>
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-printer"/></svg>
+      <span>Cetak / PDF</span>
+    </button>
+  </div>
+</div>
+
+<form class="filter-panel no-print" method="GET" action="/reports">
+  <label class="filter-field filter-field-grow">
+    <span>Pilih Event</span>
+    <select class="form-control" name="event_id">
+      <option value="">Semua event</option>
+      <% events.forEach((ev) => { %>
+        <option value="<%= ev.id %>" <%= String(filters.eventId) === String(ev.id) ? 'selected' : '' %>>
+          <%= ev.title %>
+        </option>
+      <% }) %>
+    </select>
+  </label>
+  <label class="filter-field">
+    <span>Dari Tanggal</span>
+    <input class="form-control" type="date" name="from" value="<%= filters.from %>">
+  </label>
+  <label class="filter-field">
+    <span>Sampai Tanggal</span>
+    <input class="form-control" type="date" name="to" value="<%= filters.to %>">
+  </label>
+  <div class="filter-actions">
+    <button class="btn btn-dark" type="submit">Terapkan Filter</button>
+    <a class="btn btn-secondary" href="/reports">Reset</a>
+  </div>
+</form>
+
+<section class="print-heading">
+  <h1>Laporan Penjualan &amp; Kehadiran — Eventra</h1>
+  <p>Periode: <%= filters.from || 'Semua tanggal' %> s.d. <%= filters.to || 'Sekarang' %></p>
+  <p>Event: <%= events.find((ev) => String(ev.id) === String(filters.eventId))?.title || 'Semua event' %></p>
+</section>
+
+<div class="stats-grid">
+  <article class="stat-card">
+    <span class="stat-label">Tiket Terjual</span>
+    <strong class="stat-value"><%= summary.tickets_sold %></strong>
+    <span class="stat-sub">Unit tiket valid (paid + check-in)</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Total Pendapatan</span>
+    <strong class="stat-value"><%= money(summary.revenue) %></strong>
+    <span class="stat-sub">Akumulasi nilai transaksi</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Sudah Check-in</span>
+    <strong class="stat-value"><%= summary.checked_in %></strong>
+    <span class="stat-sub">Unit tiket tervalidasi</span>
+  </article>
+  <article class="stat-card">
+    <span class="stat-label">Belum Hadir</span>
+    <strong class="stat-value"><%= summary.not_attended %></strong>
+    <span class="stat-sub">Unit tiket berstatus aktif</span>
+  </article>
+  <article class="stat-card stat-card-accent">
+    <span class="stat-label">Tingkat Kehadiran</span>
+    <strong class="stat-value"><%= summary.attendance_rate %>%</strong>
+    <span class="stat-sub">Check-in / total tiket valid</span>
+  </article>
+</div>
+
+<section class="analytics-grid no-print">
+  <article class="panel">
+    <div class="card-head">
+      <div>
+        <h2>Pendapatan per Event</h2>
+        <p>Berdasarkan filter aktif (IDR)</p>
+      </div>
+    </div>
+    <div class="chart-canvas">
+      <canvas id="revenueChart" aria-label="Grafik pendapatan per event" role="img"></canvas>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="card-head">
+      <div>
+        <h2>Rasio Kehadiran</h2>
+        <p>Perbandingan tiket check-in</p>
+      </div>
+    </div>
+    <div class="chart-canvas doughnut-canvas">
+      <canvas id="attendanceChart" aria-label="Grafik rasio kehadiran peserta" role="img"></canvas>
+    </div>
+    <div class="chart-legend">
+      <span><i class="legend-dot legend-emerald"></i> Sudah check-in</span>
+      <span><i class="legend-dot legend-gray"></i> Belum hadir</span>
+    </div>
+  </article>
+</section>
+
+<section class="panel">
+  <div class="card-head">
+    <div>
+      <h2>Rincian Transaksi</h2>
+      <p><%= rows.length %> transaksi ditemukan</p>
+    </div>
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Kode Tiket</th>
+          <th>Event</th>
+          <th>Peserta</th>
+          <th>Jumlah</th>
+          <th>Total</th>
+          <th>Status</th>
+          <th>Waktu Beli (WIB)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (rows.length) { %>
+          <% rows.forEach((row) => { %>
+            <tr>
+              <td class="mono"><%= row.ticket_code %></td>
+              <td><%= row.event_title %></td>
+              <td>
+                <%= row.attendee_name %>
+                <small><%= row.attendee_email %></small>
+              </td>
+              <td><%= row.quantity %></td>
+              <td><%= Number(row.total_price) === 0 ? 'Gratis' : money(row.total_price) %></td>
+              <td><span class="status-badge <%= row.status %>"><%= getTicketStatusLabel(row.status) %></span></td>
+              <td><%= formatDateID(row.purchased_at) %></td>
+            </tr>
+          <% }) %>
+        <% } else { %>
+          <tr>
+            <td colspan="7" class="empty-cell">Tidak ada transaksi pada filter ini.</td>
+          </tr>
+        <% } %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script type="application/json" id="report-chart-data"><%- JSON.stringify(chartPayload).replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026') %></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+<script src="/js/reports.js" defer></script>
+
+<%- include('../partials/footer') %>

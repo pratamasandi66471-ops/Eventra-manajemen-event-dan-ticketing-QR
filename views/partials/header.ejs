@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title><%= title %> · Eventra</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="icon" type="image/png" href="/images/eventra-logo.png">
+  <link rel="apple-touch-icon" href="/images/eventra-logo.png">
+</head>
+<body>
+  <div class="splash-screen" id="splash-screen" aria-hidden="true"><img src="/images/eventra-logo.png" alt="Eventra" class="splash-logo"></div>
+  <%- include('icons') %>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/events" aria-label="Beranda Eventra">
+        <img src="/images/eventra-logo.png" alt="Eventra" class="brand-logo">
+      </a>
+
+      <nav class="nav" id="primary-nav" data-nav aria-label="Navigasi utama">
+        <a class="nav-link <%= currentPath.startsWith('/events') && currentPath !== '/events/new' ? 'is-active' : '' %>" href="/events">
+          Jelajahi Event
+        </a>
+
+        <% if (currentUser) { %>
+          <% if (currentUser.role === 'participant') { %>
+            <a class="nav-link <%= currentPath.startsWith('/tickets') ? 'is-active' : '' %>" href="/tickets">
+              Tiket Saya
+            </a>
+          <% } %>
+
+          <% if (currentUser.role === 'staff' || currentUser.role === 'admin') { %>
+            <a class="nav-link <%= currentPath.startsWith('/checkin') ? 'is-active' : '' %>" href="/checkin">
+              Validasi Check-in
+            </a>
+          <% } %>
+
+          <% if (currentUser.role === 'admin') { %>
+            <a class="nav-link <%= currentPath.startsWith('/reports') ? 'is-active' : '' %>" href="/reports">
+              Laporan
+            </a>
+            <a class="nav-link <%= currentPath === '/events/new' ? 'is-active' : '' %>" href="/events/new">
+              Buat Event
+            </a>
+          <% } %>
+
+          <span class="nav-divider" aria-hidden="true"></span>
+
+          <span class="user-pill">
+            <span><%= currentUser.name %></span>
+            <span class="user-role"><%= currentUser.role %></span>
+          </span>
+
+          <form action="/auth/logout" method="POST" class="inline-form">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <button class="btn btn-ghost btn-sm" type="submit">Keluar</button>
+          </form>
+        <% } else { %>
+          <span class="nav-divider" aria-hidden="true"></span>
+          <a class="nav-link <%= currentPath === '/auth/login' ? 'is-active' : '' %>" href="/auth/login">
+            Masuk
+          </a>
+          <a class="btn btn-dark btn-sm" href="/auth/register">
+            Daftar
+          </a>
+        <% } %>
+      </nav>
+
+      <button
+        class="menu-toggle"
+        type="button"
+        data-menu-toggle
+        aria-controls="primary-nav"
+        aria-expanded="false"
+        aria-label="Buka atau tutup navigasi"
+      >
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-menu"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <nav class="bottom-nav" aria-label="Navigasi mobile">
+    <% if (currentUser) { %>
+      <a class="bottom-nav-item <%= currentPath.startsWith('/events') && currentPath !== '/events/new' ? 'is-active' : '' %>" href="/events" aria-label="Event">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        <span>Event</span>
+      </a>
+
+      <% if (currentUser.role === 'participant') { %>
+        <a class="bottom-nav-item <%= currentPath.startsWith('/tickets') ? 'is-active' : '' %>" href="/tickets" aria-label="Tiket">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+          <span>Tiket</span>
+        </a>
+      <% } %>
+
+      <% if (currentUser.role === 'staff' || currentUser.role === 'admin') { %>
+        <a class="bottom-nav-item <%= currentPath.startsWith('/checkin') ? 'is-active' : '' %>" href="/checkin" aria-label="Check-in">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-qr"/></svg>
+          <span>Check-in</span>
+        </a>
+      <% } %>
+
+      <% if (currentUser.role === 'admin') { %>
+        <a class="bottom-nav-item <%= currentPath.startsWith('/reports') ? 'is-active' : '' %>" href="/reports" aria-label="Laporan">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-bar-chart"/></svg>
+          <span>Laporan</span>
+        </a>
+        <a class="bottom-nav-item <%= currentPath === '/events/new' ? 'is-active' : '' %>" href="/events/new" aria-label="Buat">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-plus"/></svg>
+          <span>Buat</span>
+        </a>
+      <% } %>
+
+      <form action="/auth/logout" method="POST" class="bottom-nav-form">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="bottom-nav-item" type="submit" aria-label="Keluar">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-log-out"/></svg>
+          <span>Keluar</span>
+        </button>
+      </form>
+    <% } else { %>
+      <a class="bottom-nav-item <%= currentPath.startsWith('/events') ? 'is-active' : '' %>" href="/events" aria-label="Event">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        <span>Event</span>
+      </a>
+      <a class="bottom-nav-item <%= currentPath === '/auth/login' ? 'is-active' : '' %>" href="/auth/login" aria-label="Masuk">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-log-in"/></svg>
+        <span>Masuk</span>
+      </a>
+      <a class="bottom-nav-item <%= currentPath === '/auth/register' ? 'is-active' : '' %>" href="/auth/register" aria-label="Daftar">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-user-plus"/></svg>
+        <span>Daftar</span>
+      </a>
+    <% } %>
+  </nav>
+
+  <main class="container main-content">
+    <% if (success && success.length) { %>
+      <% success.forEach((msg) => { %>
+        <div class="alert alert-success" role="status">
+          <span><%= msg %></span>
+          <button class="alert-dismiss" type="button" data-alert-close aria-label="Tutup pemberitahuan">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-x"/></svg>
+          </button>
+        </div>
+      <% }) %>
+    <% } %>
+
+    <% if (error && error.length) { %>
+      <% error.forEach((msg) => { %>
+        <div class="alert alert-danger" role="alert">
+          <span><%= msg %></span>
+          <button class="alert-dismiss" type="button" data-alert-close aria-label="Tutup pemberitahuan">
+            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-x"/></svg>
+          </button>
+        </div>
+      <% }) %>
+    <% } %>

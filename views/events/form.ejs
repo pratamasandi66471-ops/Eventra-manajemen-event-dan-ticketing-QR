@@ -1,0 +1,103 @@
+<%- include('../partials/header') %>
+
+<div class="form-wrap">
+  <a href="<%= event ? '/events/' + event.id : '/events' %>" class="back-link">
+    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+    <span>Kembali</span>
+  </a>
+
+  <div class="page-heading">
+    <div>
+      <span class="eyebrow">Manajemen Event</span>
+      <h1><%= event ? 'Perbarui Event' : 'Buat Event Baru' %></h1>
+      <p>Seluruh jadwal menggunakan zona waktu WIB (Asia/Jakarta).</p>
+    </div>
+  </div>
+
+  <form
+    class="panel form-grid"
+    action="<%= event ? '/events/' + event.id + '?_method=PUT&_csrf=' + csrfToken : '/events?_csrf=' + csrfToken %>"
+    method="POST"
+    enctype="multipart/form-data"
+    data-loading-form
+  >
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+    <div class="form-group span-2">
+      <label for="event-title">Nama Event</label>
+      <input id="event-title" class="form-control" name="title" required minlength="3" maxlength="180" value="<%= event ? event.title : '' %>" placeholder="Contoh: Seminar Keamanan Web 2027">
+    </div>
+
+    <div class="form-group span-2">
+      <label for="event-description">Deskripsi</label>
+      <textarea id="event-description" class="form-control" name="description" rows="5" maxlength="10000" placeholder="Jelaskan agenda, pembicara, dan informasi penting peserta..."><%= event ? event.description : '' %></textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="event-category">Kategori</label>
+      <select id="event-category" class="form-control" name="category">
+        <% categories.forEach((cat) => { %>
+          <option value="<%= cat %>" <%= event && event.category === cat ? 'selected' : '' %>><%= cat %></option>
+        <% }) %>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label for="event-date">Tanggal &amp; Waktu (WIB)</label>
+      <input id="event-date" class="form-control" type="datetime-local" name="event_date" required value="<%= eventDateLocal %>">
+    </div>
+
+    <div class="form-group span-2">
+      <label for="event-location">Lokasi</label>
+      <input id="event-location" class="form-control" name="location" required minlength="2" maxlength="180" value="<%= event ? event.location : '' %>" placeholder="Contoh: Aula Kampus, Serang">
+    </div>
+
+    <div class="form-group">
+      <label for="event-price">Harga Tiket (IDR)</label>
+      <input id="event-price" class="form-control" type="number" name="price" min="0" step="1000" required value="<%= event ? Number(event.price) : 0 %>">
+      <small class="helper-text">Isi 0 jika event gratis.</small>
+    </div>
+
+    <div class="form-group">
+      <label for="event-quota">Total Kuota</label>
+      <input id="event-quota" class="form-control" type="number" name="quota" min="1" max="1000000" required value="<%= event ? event.quota : 100 %>">
+      <% if (event) { %>
+        <small class="helper-text">Sudah terjual: <%= event.soldCount %> tiket. Kuota tidak boleh di bawah angka ini.</small>
+      <% } %>
+    </div>
+
+    <div class="form-group span-2">
+      <label for="event-banner">Banner Event (Opsional)</label>
+      <input id="event-banner" class="form-control" type="file" name="banner_file" accept="image/png,image/jpeg,image/webp">
+      <small class="helper-text">Format JPG, PNG, atau WEBP. Ukuran maksimal 2 MB.</small>
+      <img
+        id="banner-preview"
+        src="<%= event ? event.safe_banner : '/images/event-placeholder.svg' %>"
+        alt="Pratinjau banner event"
+      >
+    </div>
+
+    <div class="form-group span-2">
+      <div class="checkbox-row">
+        <label class="checkbox-label">
+          <input type="checkbox" name="is_featured" value="1" <%= event && event.is_featured ? 'checked' : '' %>>
+          <span>Tandai sebagai Event Unggulan</span>
+        </label>
+        <label class="checkbox-label">
+          <input type="hidden" name="is_active" value="0">
+          <input type="checkbox" name="is_active" value="1" <%= !event || event.is_active ? 'checked' : '' %>>
+          <span>Aktifkan pemesanan tiket</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-actions span-2">
+      <a class="btn btn-secondary" href="<%= event ? '/events/' + event.id : '/events' %>">Batal</a>
+      <button class="btn btn-primary" type="submit" data-loading-text="Menyimpan...">
+        <%= event ? 'Simpan Perubahan' : 'Terbitkan Event' %>
+      </button>
+    </div>
+  </form>
+</div>
+
+<%- include('../partials/footer') %>

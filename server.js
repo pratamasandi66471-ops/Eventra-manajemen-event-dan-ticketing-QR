@@ -47,6 +47,7 @@ app.use(
         formAction: ["'self'"],
         frameAncestors: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
+        mediaSrc: ["'self'"],
         scriptSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
         workerSrc: ["'self'", 'blob:'],
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],

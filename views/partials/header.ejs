@@ -10,6 +10,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <% if (currentPath === '/events' || currentPath === '/') { %>
+    <link rel="stylesheet" href="/css/catalog.css">
+  <% } %>
   <link rel="icon" type="image/png" href="/images/eventra-logo.png">
   <link rel="apple-touch-icon" href="/images/eventra-logo.png">
 </head>
@@ -17,10 +20,10 @@
   <div class="splash-screen" id="splash-screen" aria-hidden="true"><img src="/images/eventra-logo.png" alt="Eventra" class="splash-logo"></div>
   <%- include('icons') %>
 
-  <header class="topbar">
+  <header class="topbar <%= (currentPath === '/events' || currentPath === '/') ? 'topbar--overlay' : '' %>" data-topbar>
     <div class="container topbar-inner">
       <a class="brand" href="/events" aria-label="Beranda Eventra">
-        <img src="/images/eventra-logo.png" alt="Eventra" class="brand-logo">
+        <img src="/images/eventra-logo-rmv.png" alt="Eventra" class="brand-logo">
       </a>
 
       <nav class="nav" id="primary-nav" data-nav aria-label="Navigasi utama">

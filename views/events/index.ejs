@@ -1,125 +1,103 @@
 <%- include('../partials/header') %>
 
-<section class="editorial-hero">
-  <div class="hero-copy">
-    <span class="eyebrow">Platform Manajemen Event &amp; Ticketing</span>
-    <h1>Temukan acara, pesan tiket, dan <span>check-in dengan QR Code.</span></h1>
-    <p class="hero-desc">
-      Kelola jadwal acara, pantau sisa kuota secara akurat, dan validasi kehadiran peserta tanpa antrean panjang.
-    </p>
+<section class="hero-showcase" aria-label="Sorotan Event">
+  <div class="hero-showcase-backdrop" aria-hidden="true">
+    <!-- Placeholder video lokal: <video class="hero-backdrop-video" autoplay muted loop playsinline poster="/images/hero-poster.jpg"></video> -->
+  </div>
+  <div class="hero-showcase-overlay" aria-hidden="true"></div>
 
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="#katalog-event">
-        <span>Lihat Daftar Event</span>
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
-      </a>
+  <div class="hero-showcase-content">
+    <h1 class="hero-showcase-title">Buat momen.<br>Check-in tanpa antre.</h1>
+    <p class="hero-showcase-desc">Kelola jadwal, pantau kuota, dan validasi kehadiran peserta dengan QR Code.</p>
+
+    <div class="hero-showcase-actions">
+      <a class="btn-hero-primary" href="#katalog-event">Lihat Daftar Event</a>
       <% if (currentUser && currentUser.role === 'admin') { %>
-        <a class="btn btn-secondary" href="/events/new">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-plus"/></svg>
-          <span>Buat Event Baru</span>
-        </a>
+        <a class="btn-hero-ghost" href="/events/new">Buat Event Baru</a>
       <% } else if (!currentUser) { %>
-        <a class="btn btn-secondary" href="/auth/register">Daftar Peserta</a>
+        <a class="btn-hero-ghost" href="/auth/register">Daftar Peserta</a>
       <% } %>
     </div>
+  </div>
 
-    <div class="hero-metrics" aria-label="Ringkasan statistik platform">
-      <div>
-        <span class="hero-metric-value"><%= stats.upcomingEvents %></span>
-        <span class="hero-metric-label">Event mendatang</span>
-      </div>
-      <div>
-        <span class="hero-metric-value"><%= stats.totalEvents %></span>
-        <span class="hero-metric-label">Total event aktif</span>
-      </div>
-      <div>
-        <span class="hero-metric-value"><%= stats.ticketsIssued %></span>
-        <span class="hero-metric-label">Tiket diterbitkan</span>
+  <% if (showcaseEvents && showcaseEvents.length) { %>
+    <% const marqueeItems = showcaseEvents.length < 4 ? Array.from({ length: Math.ceil(4 / showcaseEvents.length) }, () => showcaseEvents).flat().slice(0, 4) : showcaseEvents; %>
+    <div class="hero-marquee" aria-label="Event unggulan">
+      <div class="marquee-track">
+        <% [marqueeItems, marqueeItems].forEach((items, groupIndex) => { %>
+          <div class="marquee-group" <%= groupIndex === 1 ? 'inert' : '' %>>
+            <% items.forEach((event) => { %>
+              <a class="showcase-card" href="/events/<%= event.id %>" tabindex="<%= groupIndex === 1 ? '-1' : '0' %>">
+                <div class="showcase-card-media">
+                  <img
+                    src="<%= event.safe_banner %>"
+                    data-fallback-src="/images/event-placeholder.svg"
+                    alt="Banner <%= event.title %>"
+                    loading="eager"
+                  >
+                  <span class="showcase-card-badge">
+                    <%= event.is_featured ? 'Unggulan' : Number(event.price) === 0 ? 'Gratis' : event.category %>
+                  </span>
+                </div>
+                <div class="showcase-card-body">
+                  <h2><%= event.title %></h2>
+                  <div class="showcase-card-meta">
+                    <span><%= formatDateID(event.event_date) %></span>
+                    <strong><%= Number(event.price) === 0 ? 'Gratis' : money(event.price) %></strong>
+                  </div>
+                </div>
+              </a>
+            <% }) %>
+          </div>
+        <% }) %>
       </div>
     </div>
-  </div>
-
-  <div>
-    <% if (featuredEvent) { %>
-      <a href="/events/<%= featuredEvent.id %>" class="hero-feature-card">
-        <div class="hero-feature-media">
-          <img
-            src="<%= featuredEvent.safe_banner %>"
-            data-fallback-src="/images/event-placeholder.svg"
-            alt="Banner <%= featuredEvent.title %>"
-          >
-          <span class="hero-feature-tag">
-            <%= featuredEvent.is_featured ? 'Pilihan Unggulan' : 'Jadwal Terdekat' %>
-          </span>
-        </div>
-        <div class="hero-feature-body">
-          <div class="hero-feature-meta">
-            <span>
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-calendar"/></svg>
-              <%= formatDateID(featuredEvent.event_date) %>
-            </span>
-            <span>
-              <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-map-pin"/></svg>
-              <%= featuredEvent.location %>
-            </span>
-          </div>
-          <h2><%= featuredEvent.title %></h2>
-          <div class="hero-feature-footer">
-            <strong><%= Number(featuredEvent.price) === 0 ? 'Gratis' : money(featuredEvent.price) %></strong>
-            <span class="status-badge <%= featuredEvent.statusInfo.badgeClass %>">
-              <span class="status-dot" aria-hidden="true"></span>
-              <%= featuredEvent.statusInfo.label %>
-            </span>
-          </div>
-        </div>
-      </a>
-    <% } else { %>
-      <div class="hero-empty-card">
-        <p>Belum ada jadwal event aktif yang mendatang.</p>
-      </div>
-    <% } %>
-  </div>
+  <% } else { %>
+    <div class="hero-showcase-empty">Belum ada jadwal event aktif yang mendatang.</div>
+  <% } %>
 </section>
 
 <section id="katalog-event">
-  <div class="section-head">
-    <div>
-      <span class="eyebrow">Katalog Acara</span>
-      <h2>Daftar Event</h2>
-    </div>
-    <span class="muted"><%= pagination.totalItems %> event ditemukan</span>
+  <% const activeFilterCount = (filters.category ? 1 : 0) + (filters.status && filters.status !== 'all' ? 1 : 0); %>
+  <% const hasActiveFilter = Boolean(filters.search || filters.category || (filters.status && filters.status !== 'all')); %>
+  <% const statusFilterLabels = { available: 'Tersedia', low: 'Hampir Habis', soldout: 'Habis', ended: 'Berakhir' }; %>
+
+  <div class="catalog-head">
+    <h2 class="catalog-title">Daftar Event <span class="catalog-count" id="catalog-count"><%= pagination.totalItems %></span></h2>
   </div>
 
-  <% const activeFilterCount = (filters.category ? 1 : 0) + (filters.status && filters.status !== 'all' ? 1 : 0); %>
-  <% const statusFilterLabels = { available: 'Tersedia', low: 'Hampir Habis', soldout: 'Habis', ended: 'Berakhir' }; %>
-  <form class="filter-panel" method="GET" action="/events">
-    <div class="filter-primary-row">
-      <label class="filter-field filter-field-grow">
-        <span>Cari Event</span>
-        <span class="input-with-icon">
-          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
-          <input
-            class="form-control"
-            type="search"
-            name="search"
-            value="<%= filters.search %>"
-            placeholder="Cari judul atau lokasi event..."
-            maxlength="100"
-          >
-        </span>
+  <form class="catalog-filter-form" method="GET" action="/events">
+    <div class="catalog-toolbar-row">
+      <label class="catalog-search">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+        <input
+          type="search"
+          name="search"
+          value="<%= filters.search %>"
+          placeholder="Cari event atau lokasi..."
+          maxlength="100"
+          aria-label="Cari event atau lokasi"
+        >
       </label>
+      <button type="submit" class="catalog-search-submit" aria-label="Cari event">
+        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+      </button>
 
-      <button type="button" class="btn btn-secondary filter-toggle-btn" data-filter-toggle aria-expanded="false" aria-controls="event-filter-options">
+      <button type="button" class="filter-toggle-btn" data-filter-toggle aria-expanded="<%= hasActiveFilter ? 'true' : 'false' %>" aria-controls="catalog-filter-drawer">
         <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-sliders"/></svg>
         <span>Filter</span>
         <% if (activeFilterCount > 0) { %>
           <span class="filter-count"><%= activeFilterCount %></span>
         <% } %>
       </button>
+
+      <% if (hasActiveFilter) { %>
+        <a href="/events" class="filter-reset-link">Reset</a>
+      <% } %>
     </div>
 
-    <div id="event-filter-options" class="filter-collapsible">
-      <label class="filter-field">
+    <div class="catalog-filter-drawer <%= hasActiveFilter ? 'is-open' : '' %>" id="catalog-filter-drawer" data-filter-drawer>
+      <label>
         <span>Kategori</span>
         <select class="form-control" name="category">
           <option value="">Semua kategori</option>
@@ -129,7 +107,7 @@
         </select>
       </label>
 
-      <label class="filter-field">
+      <label>
         <span>Status Kuota</span>
         <select class="form-control" name="status">
           <option value="all" <%= filters.status === 'all' ? 'selected' : '' %>>Semua status</option>
@@ -140,84 +118,64 @@
         </select>
       </label>
 
-      <div class="filter-actions">
-        <button class="btn btn-dark" type="submit">Terapkan</button>
-        <a class="btn btn-secondary" href="/events">Reset</a>
-      </div>
+      <button type="submit" class="btn-catalog-apply">Terapkan</button>
     </div>
 
-    <% if (activeFilterCount > 0) { %>
+  </form>
+
+  <div id="catalog-results" class="catalog-results">
+    <% if (hasActiveFilter) { %>
       <div class="active-filter-chips">
+        <% if (filters.search) { %>
+          <span class="active-filter-chip">Cari: <%= filters.search %></span>
+        <% } %>
         <% if (filters.category) { %>
           <span class="active-filter-chip">Kategori: <%= filters.category %></span>
         <% } %>
         <% if (filters.status && filters.status !== 'all') { %>
           <span class="active-filter-chip">Status: <%= statusFilterLabels[filters.status] || filters.status %></span>
         <% } %>
-        <a class="active-filter-reset" href="/events">Reset semua</a>
       </div>
     <% } %>
-  </form>
 
-  <% if (events.length) { %>
-    <div class="event-grid">
-      <% events.forEach((event) => { %>
-        <article class="event-card">
-          <a href="/events/<%= event.id %>" class="event-media">
-            <img
-              src="<%= event.safe_banner %>"
-              data-fallback-src="/images/event-placeholder.svg"
-              alt="Banner <%= event.title %>"
-              loading="lazy"
-            >
-            <div class="event-media-badges">
-              <span class="category-tag"><%= event.category %></span>
-              <% if (event.is_featured) { %>
-                <span class="featured-tag">Unggulan</span>
-              <% } %>
-            </div>
-          </a>
+    <% if (events.length) { %>
+      <div class="event-grid">
+        <% events.forEach((event) => { %>
+        <article class="event-notch-card">
+          <div class="event-notch-media">
+            <a href="/events/<%= event.id %>" class="event-cover">
+              <img
+                src="<%= event.safe_banner %>"
+                data-fallback-src="/images/event-placeholder.svg"
+                alt="Banner <%= event.title %>"
+                loading="lazy"
+              >
+              <div class="event-cover-badge">
+                <span class="notch-pill"><%= formatDateID(event.event_date) %></span>
+                <% if (event.is_featured) { %>
+                  <span class="notch-pill notch-pill--featured">Unggulan</span>
+                <% } %>
+              </div>
+            </a>
+            <div class="event-notch-block" aria-hidden="true"></div>
+            <div class="event-notch-fillet event-notch-fillet--top" aria-hidden="true"></div>
+            <div class="event-notch-fillet event-notch-fillet--left" aria-hidden="true"></div>
+            <a href="/events/<%= event.id %>" class="event-notch-arrow" aria-label="Lihat detail <%= event.title %>">
+              <svg class="icon" aria-hidden="true"><use href="#icon-arrow-up-right"/></svg>
+            </a>
+          </div>
 
-          <div class="event-body">
-            <div class="event-meta">
-              <span>
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-calendar"/></svg>
-                <%= formatDateID(event.event_date) %>
-              </span>
-              <span>
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-map-pin"/></svg>
-                <%= event.location %>
-              </span>
-            </div>
-
-            <h3 class="event-title">
+          <div class="event-notch-body">
+            <h3 class="event-notch-title">
               <a href="/events/<%= event.id %>"><%= event.title %></a>
             </h3>
-
-            <p class="event-desc">
-              <%= (event.description || 'Tidak ada deskripsi singkat.').slice(0, 110) %><%= (event.description || '').length > 110 ? '…' : '' %>
-            </p>
-
-            <div class="quota-block">
-              <div class="quota-row">
-                <span><%= event.available_quota %> dari <%= event.quota %> tiket tersisa</span>
-                <span class="status-badge <%= event.statusInfo.badgeClass %>"><%= event.statusInfo.label %></span>
-              </div>
-              <div class="quota-track" aria-hidden="true">
-                <i
-                  class="quota-fill <%= event.statusInfo.key === 'soldout' ? 'is-empty' : event.statusInfo.key === 'low' ? 'is-low' : '' %>"
-                  data-progress-width="<%= event.quotaPercent %>"
-                ></i>
-              </div>
+            <p class="event-notch-desc"><%= event.description || 'Temukan detail jadwal, lokasi, dan tiket event ini.' %></p>
+            <div class="event-notch-tags">
+              <span class="notch-tag"><%= event.category %></span>
+              <span class="notch-tag"><%= Number(event.price) === 0 ? 'Gratis' : money(event.price) %></span>
+              <span class="notch-tag notch-tag--status"><%= event.statusInfo.label %> · <%= event.available_quota %>/<%= event.quota %></span>
             </div>
-
-            <div class="event-footer">
-              <span class="event-price"><%= Number(event.price) === 0 ? 'Gratis' : money(event.price) %></span>
-              <a class="text-link" href="/events/<%= event.id %>">
-                <span>Lihat Detail</span>
-                <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-up-right"/></svg>
-              </a>
-            </div>
+            <p class="event-notch-location"><%= event.location %></p>
 
             <% if (currentUser && currentUser.role === 'admin') { %>
               <div class="event-card-admin">
@@ -242,45 +200,48 @@
             <% } %>
           </div>
         </article>
-      <% }) %>
-    </div>
-
-    <% if (pagination.totalPages > 1) { %>
-      <nav class="pagination" aria-label="Navigasi halaman event">
-        <% const baseQuery = `search=${encodeURIComponent(filters.search)}&category=${encodeURIComponent(filters.category)}&status=${encodeURIComponent(filters.status)}`; %>
-        <a
-          class="page-btn <%= pagination.page <= 1 ? 'is-disabled' : '' %>"
-          href="/events?<%= baseQuery %>&page=<%= Math.max(1, pagination.page - 1) %>"
-        >
-          Sebelumnya
-        </a>
-        <% for (let p = 1; p <= pagination.totalPages; p += 1) { %>
-          <a
-            class="page-btn <%= p === pagination.page ? 'is-current' : '' %>"
-            href="/events?<%= baseQuery %>&page=<%= p %>"
-            aria-current="<%= p === pagination.page ? 'page' : 'false' %>"
-          >
-            <%= p %>
-          </a>
-        <% } %>
-        <a
-          class="page-btn <%= pagination.page >= pagination.totalPages ? 'is-disabled' : '' %>"
-          href="/events?<%= baseQuery %>&page=<%= Math.min(pagination.totalPages, pagination.page + 1) %>"
-        >
-          Berikutnya
-        </a>
-      </nav>
-    <% } %>
-  <% } else { %>
-    <div class="empty-state">
-      <div class="empty-icon">
-        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        <% }) %>
       </div>
-      <h2>Tidak ada event ditemukan</h2>
-      <p>Ubah kata kunci pencarian, kategori, atau filter status untuk melihat event lainnya.</p>
-      <a class="btn btn-secondary" href="/events">Tampilkan Semua Event</a>
-    </div>
-  <% } %>
+
+      <% if (pagination.totalPages > 1) { %>
+        <nav class="pagination" aria-label="Navigasi halaman event">
+          <% const baseQuery = `search=${encodeURIComponent(filters.search)}&category=${encodeURIComponent(filters.category)}&status=${encodeURIComponent(filters.status)}`; %>
+          <a
+            class="page-btn <%= pagination.page <= 1 ? 'is-disabled' : '' %>"
+            href="/events?<%= baseQuery %>&page=<%= Math.max(1, pagination.page - 1) %>"
+          >
+            Sebelumnya
+          </a>
+          <% for (let p = 1; p <= pagination.totalPages; p += 1) { %>
+            <a
+              class="page-btn <%= p === pagination.page ? 'is-current' : '' %>"
+              href="/events?<%= baseQuery %>&page=<%= p %>"
+              aria-current="<%= p === pagination.page ? 'page' : 'false' %>"
+            >
+              <%= p %>
+            </a>
+          <% } %>
+          <a
+            class="page-btn <%= pagination.page >= pagination.totalPages ? 'is-disabled' : '' %>"
+            href="/events?<%= baseQuery %>&page=<%= Math.min(pagination.totalPages, pagination.page + 1) %>"
+          >
+            Berikutnya
+          </a>
+        </nav>
+      <% } %>
+    <% } else { %>
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-calendar"/></svg>
+        </div>
+        <h2>Tidak ada event ditemukan</h2>
+        <p>Ubah kata kunci pencarian, kategori, atau filter status untuk melihat event lainnya.</p>
+        <a class="btn btn-secondary" href="/events">Tampilkan Semua Event</a>
+      </div>
+    <% } %>
+  </div>
 </section>
 
+<script src="/js/hero-carousel.js" defer></script>
+<script src="/js/catalog-filter.js" defer></script>
 <%- include('../partials/footer') %>

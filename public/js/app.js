@@ -1,16 +1,6 @@
 (() => {
   'use strict';
 
-  // 0. Collapsible Event Filters
-  document.querySelectorAll('[data-filter-toggle]').forEach((toggle) => {
-    toggle.addEventListener('click', () => {
-      const options = document.getElementById(toggle.getAttribute('aria-controls'));
-      if (!options) return;
-      const isOpen = options.classList.toggle('is-open');
-      toggle.setAttribute('aria-expanded', String(isOpen));
-    });
-  });
-
   // 0. Banner Upload Preview
   const bannerInput = document.getElementById('event-banner');
   const bannerPreview = document.getElementById('banner-preview');

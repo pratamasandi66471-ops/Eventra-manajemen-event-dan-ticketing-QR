@@ -1,0 +1,344 @@
+#katalog-event .event-notch-card {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  overflow: visible;
+}
+
+#katalog-event .catalog-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.catalog-results.is-loading {
+  opacity: 0.5;
+  pointer-events: none;
+  transition: opacity 0.18s ease;
+}
+
+#katalog-event .catalog-title {
+  font-size: clamp(2rem, 3.2vw, 2.65rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  color: #0A0A0A;
+  margin: 0;
+}
+
+#katalog-event .catalog-count {
+  background: #F5F5F5;
+  color: #4B5563;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  margin-left: 10px;
+  vertical-align: middle;
+}
+
+#katalog-event .catalog-toolbar-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 0 18px;
+  margin-bottom: 28px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+#katalog-event .catalog-search {
+  flex: 1;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+#katalog-event .catalog-search:focus-within {
+  background: #FFFFFF;
+  border-color: #0A0A0A;
+}
+
+#katalog-event .catalog-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: #0A0A0A;
+}
+
+#katalog-event .catalog-search-submit {
+  display: none;
+}
+
+#katalog-event .filter-toggle-btn {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid #E5E7EB;
+  background: #FFFFFF;
+  color: #0A0A0A;
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+#katalog-event .filter-toggle-btn:hover,
+#katalog-event .filter-toggle-btn[aria-expanded="true"] {
+  border-color: #0A0A0A;
+  background: #0A0A0A;
+  color: #FFFFFF;
+}
+
+#katalog-event .filter-count {
+  min-width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #10B981;
+  color: #FFFFFF;
+  font-size: 11px;
+}
+
+#katalog-event .filter-reset-link {
+  color: #6B7280;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+#katalog-event .catalog-filter-drawer {
+  display: none;
+}
+
+#katalog-event .catalog-filter-drawer.is-open {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 14px;
+  align-items: end;
+  border: 1px solid #E5E7EB;
+  border-radius: 16px;
+  padding: 18px;
+  margin-bottom: 24px;
+  background: #FAFAFA;
+}
+
+#katalog-event .catalog-filter-drawer label {
+  display: grid;
+  gap: 6px;
+  color: #374151;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+#katalog-event .btn-catalog-apply {
+  height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #0A0A0A;
+  color: #FFFFFF;
+  font-weight: 600;
+  border: none;
+  cursor: pointer;
+}
+
+#katalog-event .active-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: -12px 0 24px;
+}
+
+#katalog-event .active-filter-chip {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: #F5F5F5;
+  color: #374151;
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  #katalog-event .catalog-toolbar-row {
+    flex-wrap: wrap;
+  }
+
+  #katalog-event .catalog-search {
+    flex-basis: calc(100% - 56px);
+  }
+
+  #katalog-event .catalog-filter-drawer.is-open {
+    grid-template-columns: 1fr;
+  }
+}
+
+#katalog-event .event-notch-media {
+  position: relative;
+}
+
+#katalog-event .event-cover {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #F5F5F5;
+}
+
+#katalog-event .event-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.5s ease;
+}
+
+#katalog-event .event-notch-card:hover .event-cover img {
+  transform: scale(1.04);
+}
+
+#katalog-event .event-cover-badge {
+  position: absolute;
+  top: 14px;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+#katalog-event .notch-pill {
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(10, 10, 10, 0.42);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+
+#katalog-event .notch-pill--featured {
+  background: rgba(16, 185, 129, 0.72);
+  border-color: rgba(255, 255, 255, 0.55);
+}
+
+#katalog-event .event-notch-block {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: var(--notch-block);
+  height: var(--notch-block);
+  border-top-left-radius: calc(var(--notch-block) - var(--notch-disc) / 2);
+  background: var(--catalog-surface);
+  pointer-events: none;
+}
+
+#katalog-event .event-notch-fillet {
+  position: absolute;
+  width: var(--notch-fillet);
+  height: var(--notch-fillet);
+  background: radial-gradient(circle at top left, transparent calc(var(--notch-fillet) - 0.5px), var(--catalog-surface) var(--notch-fillet));
+  pointer-events: none;
+}
+
+#katalog-event .event-notch-fillet--top {
+  bottom: var(--notch-block);
+  right: 0;
+}
+
+#katalog-event .event-notch-fillet--left {
+  bottom: 0;
+  right: var(--notch-block);
+}
+
+#katalog-event .event-notch-arrow {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: var(--notch-disc);
+  height: var(--notch-disc);
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #F5F5F5;
+  color: #0A0A0A;
+  border: 1px solid #E5E7EB;
+  transition: background-color 0.25s ease, color 0.25s ease, transform 0.25s ease, border-color 0.25s ease;
+}
+
+#katalog-event .event-notch-card:hover .event-notch-arrow {
+  background: #10B981;
+  border-color: #10B981;
+  color: #FFFFFF;
+  transform: scale(1.05);
+}
+
+#katalog-event .event-notch-card:hover .event-notch-arrow .icon {
+  transform: translate(2px, -2px);
+}
+
+#katalog-event .event-notch-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 18px 0 6px;
+  color: #0A0A0A;
+}
+
+#katalog-event .event-notch-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.875rem;
+  color: #6B7280;
+  line-height: 1.55;
+  margin: 0;
+}
+
+#katalog-event .event-notch-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+#katalog-event .notch-tag {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #F5F5F5;
+  color: #374151;
+}
+
+#katalog-event .notch-tag--status {
+  background: #ECFDF5;
+  color: #047857;
+}
+
+#katalog-event .event-notch-location {
+  margin: 10px 0 0;
+  color: #6B7280;
+  font-size: 0.8125rem;
+}
+
+@media (max-width: 640px) {
+  #katalog-event .event-grid {
+    grid-template-columns: 1fr;
+  }
+}

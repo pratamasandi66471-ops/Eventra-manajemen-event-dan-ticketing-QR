@@ -78,18 +78,21 @@ async function listEvents({ search = '', category = '', status = 'all', page = 1
     [nowSql]
   );
 
-  const [featuredRows] = await pool.query(
+  const [showcaseRows] = await pool.query(
     `SELECT e.*
      FROM events e
      WHERE e.is_active = 1 AND e.event_date >= ?
      ORDER BY e.is_featured DESC, e.event_date ASC
-     LIMIT 1`,
+     LIMIT 6`,
     [nowSql]
   );
 
+  const showcaseEvents = showcaseRows.map(decorateEvent);
+
   return {
     events: rows.map(decorateEvent),
-    featuredEvent: featuredRows.length ? decorateEvent(featuredRows[0]) : null,
+    showcaseEvents,
+    featuredEvent: showcaseEvents[0] || null,
     stats: {
       upcomingEvents: Number(stats.upcoming_events) || 0,
       totalEvents: Number(stats.total_events) || 0,

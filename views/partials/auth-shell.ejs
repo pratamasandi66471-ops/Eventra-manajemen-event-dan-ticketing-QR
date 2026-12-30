@@ -1,0 +1,122 @@
+<section class="auth-page">
+  <div class="auth-card <%= initialMode === 'register' ? 'is-signup' : '' %>" data-auth-card>
+    <header class="auth-mobile-header">
+      <h2 class="auth-mobile-title" data-auth-mobile-title><%= initialMode === 'register' ? 'Buat Akun' : 'Selamat Datang' %></h2>
+      <p data-auth-mobile-desc><%= initialMode === 'register' ? 'Mulai pesan tiket event favorit Anda.' : 'Masuk untuk mengelola tiket dan jadwal event.' %></p>
+      <svg class="auth-mobile-wave" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="rgba(16,185,129,0.22)" d="M0,78 C280,30 470,112 760,72 C1030,36 1230,92 1440,54 L1440,120 L0,120 Z"/>
+        <path fill="#111312" d="M0,92 C300,42 500,116 790,78 C1050,42 1240,96 1440,66 L1440,120 L0,120 Z"/>
+      </svg>
+    </header>
+
+    <div class="auth-panel auth-panel-form--login">
+      <div class="auth-form-head">
+        <h1>Masuk ke Eventra</h1>
+        <p class="auth-panel-subtitle">Kelola tiket dan kehadiran event dalam satu tempat.</p>
+      </div>
+
+      <form action="/auth/login" method="POST" data-loading-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="auth-field">
+          <span>Email</span>
+          <span class="auth-input-wrap">
+            <svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>
+            <input type="email" name="email" required autocomplete="email" placeholder="nama@email.com">
+          </span>
+        </label>
+        <label class="auth-field">
+          <span>Kata Sandi</span>
+          <span class="auth-input-wrap">
+            <svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>
+            <input type="password" name="password" required autocomplete="current-password" placeholder="Masukkan kata sandi" data-password-input>
+            <button type="button" class="auth-password-toggle" data-toggle-password aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </span>
+        </label>
+        <button class="auth-primary-btn" type="submit" data-loading-text="Memproses...">Masuk</button>
+      </form>
+
+      <div class="auth-divider"><span>atau</span></div>
+      <div class="auth-social-row">
+        <a class="auth-social-btn" href="/auth/google"><svg class="icon" aria-hidden="true"><use href="#icon-google"/></svg><span>Google</span></a>
+        <a class="auth-social-btn" href="/auth/github"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg><span>GitHub</span></a>
+        <a class="auth-social-btn auth-social-btn--discord" href="/auth/discord"><svg class="icon" aria-hidden="true"><use href="#icon-discord"/></svg><span>Discord</span></a>
+      </div>
+      <p class="auth-mobile-switch">Belum punya akun? <button type="button" data-auth-switch="register">Daftar</button></p>
+    </div>
+
+    <div class="auth-panel auth-panel-form--register">
+      <div class="auth-form-head">
+        <h1>Buat Akun Peserta</h1>
+        <p class="auth-panel-subtitle">Daftar untuk mulai memesan tiket dan menyimpan riwayat event.</p>
+      </div>
+
+      <form action="/auth/register" method="POST" data-loading-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label class="auth-field">
+          <span>Nama Lengkap</span>
+          <span class="auth-input-wrap">
+            <svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg>
+            <input type="text" name="name" required minlength="2" maxlength="120" autocomplete="name" placeholder="Nama lengkap Anda">
+          </span>
+        </label>
+        <label class="auth-field">
+          <span>Email</span>
+          <span class="auth-input-wrap">
+            <svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg>
+            <input type="email" name="email" required maxlength="160" autocomplete="email" placeholder="nama@email.com">
+          </span>
+        </label>
+        <label class="auth-field">
+          <span>Kata Sandi</span>
+          <span class="auth-input-wrap">
+            <svg class="icon" aria-hidden="true"><use href="#icon-lock"/></svg>
+            <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="Minimal 8 karakter" data-password-input>
+            <button type="button" class="auth-password-toggle" data-toggle-password aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <svg class="icon" aria-hidden="true"><use href="#icon-eye"/></svg>
+            </button>
+          </span>
+        </label>
+        <button class="auth-primary-btn" type="submit" data-loading-text="Mendaftarkan...">Daftar</button>
+      </form>
+
+      <div class="auth-divider"><span>atau</span></div>
+      <div class="auth-social-row">
+        <a class="auth-social-btn" href="/auth/google"><svg class="icon" aria-hidden="true"><use href="#icon-google"/></svg><span>Google</span></a>
+        <a class="auth-social-btn" href="/auth/github"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg><span>GitHub</span></a>
+        <a class="auth-social-btn auth-social-btn--discord" href="/auth/discord"><svg class="icon" aria-hidden="true"><use href="#icon-discord"/></svg><span>Discord</span></a>
+      </div>
+      <p class="auth-mobile-switch">Sudah punya akun? <button type="button" data-auth-switch="login">Masuk</button></p>
+    </div>
+
+    <div class="auth-overlay" aria-hidden="true">
+      <svg class="auth-overlay-wave" viewBox="0 0 100 600" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M100,0 L100,600 L6,600 C70,455 -10,335 34,195 C62,105 16,48 6,0 Z" fill="rgba(16, 185, 129, 0.18)"/>
+        <path d="M100,0 L100,600 L22,600 C82,458 4,338 46,198 C72,108 30,50 22,0 Z" fill="#111312"/>
+      </svg>
+      <div class="auth-overlay-side auth-overlay-side--register">
+        <h2>Sudah punya akun?</h2>
+        <p>Masuk kembali untuk melanjutkan tiket dan jadwal event Anda.</p>
+        <button type="button" data-auth-switch="login">Masuk</button>
+      </div>
+      <div class="auth-overlay-side auth-overlay-side--login">
+        <h2>Belum punya akun?</h2>
+        <p>Buat akun peserta dan mulai temukan acara favorit Anda.</p>
+        <button type="button" data-auth-switch="register">Daftar</button>
+      </div>
+    </div>
+  </div>
+
+  <% if ((typeof showDemoHint !== 'undefined' && showDemoHint) || process.env.NODE_ENV !== 'production') { %>
+    <div class="auth-demo">
+      <strong>Akun Demo</strong>
+      <span>Admin · admin@eventra.test</span>
+      <span>Staff · staff@eventra.test</span>
+      <span>Peserta · peserta@eventra.test</span>
+      <span>Password · Eventra123!</span>
+    </div>
+  <% } %>
+</section>
+
+<script src="/js/auth-switch.js" defer></script>

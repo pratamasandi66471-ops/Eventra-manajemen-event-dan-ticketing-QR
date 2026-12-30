@@ -5,6 +5,42 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 
+async function ensureColumnExists(connection, tableName, columnName, definition) {
+  const [rows] = await connection.query(
+    `SELECT 1
+     FROM information_schema.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = ?
+       AND COLUMN_NAME = ?
+     LIMIT 1`,
+    [tableName, columnName]
+  );
+
+  if (rows.length === 0) {
+    await connection.query(
+      `ALTER TABLE \`${tableName}\` ADD COLUMN \`${columnName}\` ${definition}`
+    );
+  }
+}
+
+async function ensureIndexExists(connection, tableName, indexName, indexDefinition) {
+  const [rows] = await connection.query(
+    `SELECT 1
+     FROM information_schema.STATISTICS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = ?
+       AND INDEX_NAME = ?
+     LIMIT 1`,
+    [tableName, indexName]
+  );
+
+  if (rows.length === 0) {
+    await connection.query(
+      `ALTER TABLE \`${tableName}\` ADD UNIQUE INDEX \`${indexName}\` ${indexDefinition}`
+    );
+  }
+}
+
 async function initDatabase() {
   const dbName = process.env.DB_NAME || 'eventra_db';
   if (!/^[a-zA-Z0-9_]+$/.test(dbName)) {
@@ -32,6 +68,34 @@ async function initDatabase() {
     const schemaPath = path.join(__dirname, '..', 'database', 'schema.sql');
     const schemaSql = fs.readFileSync(schemaPath, 'utf8');
     await connection.query(schemaSql);
+
+    await connection.query(
+      'ALTER TABLE users MODIFY COLUMN password_hash VARCHAR(255) NULL'
+    );
+    await ensureColumnExists(
+      connection,
+      'users',
+      'auth_provider',
+      "VARCHAR(20) NOT NULL DEFAULT 'local'"
+    );
+    await ensureColumnExists(
+      connection,
+      'users',
+      'provider_id',
+      'VARCHAR(191) NULL'
+    );
+    await ensureColumnExists(
+      connection,
+      'users',
+      'avatar_url',
+      'VARCHAR(500) NULL'
+    );
+    await ensureIndexExists(
+      connection,
+      'users',
+      'uq_users_provider',
+      '(auth_provider, provider_id)'
+    );
 
     console.log('[db:init] Schema Eventra berhasil diinisialisasi tanpa menghapus data yang ada.');
   } finally {

@@ -19,3 +19,10 @@ public/uploads/*
 !public/uploads/.gitkeep
 *.sql.bak
 backup_*.sql
+# Google OAuth JSON download (jika sempat di-download ke folder proyek)
+client_secret*.json
+
+# File kunci / kredensial lokal
+*.pem
+*.key
+ngrok*.yml

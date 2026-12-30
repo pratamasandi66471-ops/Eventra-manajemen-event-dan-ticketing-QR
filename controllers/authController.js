@@ -1,5 +1,13 @@
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const { pool } = require('../config/db');
+const {
+  getProviderConfig,
+  buildAuthUrl,
+  exchangeCodeAndFetchProfile,
+  findOrCreateOAuthUser,
+  providerLabel
+} = require('../services/oauthService');
 
 exports.loginForm = (req, res) => {
   res.render('auth/login', {
@@ -75,6 +83,78 @@ exports.login = async (req, res, next) => {
       return res.redirect('/events');
     });
   } catch (error) {
+    return next(error);
+  }
+};
+
+exports.oauthStart = (req, res) => {
+  const provider = req.params.provider;
+  const config = getProviderConfig(provider);
+
+  if (!config || !config.clientId || !config.clientSecret) {
+    req.flash('error', `Login dengan ${providerLabel(provider)} belum dikonfigurasi pada server.`);
+    return res.redirect('/auth/login');
+  }
+
+  const state = crypto.randomBytes(24).toString('hex');
+  req.session.oauthState = { provider, value: state };
+  return res.redirect(buildAuthUrl(provider, state));
+};
+
+exports.oauthCallback = async (req, res, next) => {
+  const provider = req.params.provider;
+  const label = providerLabel(provider);
+
+  if (req.query.error) {
+    req.flash('error', `Login dengan ${label} dibatalkan atau tidak berhasil.`);
+    delete req.session.oauthState;
+    return res.redirect('/auth/login');
+  }
+
+  const savedState = req.session.oauthState;
+  const receivedState = typeof req.query.state === 'string' ? req.query.state : '';
+  const validState =
+    savedState &&
+    savedState.provider === provider &&
+    typeof savedState.value === 'string' &&
+    Buffer.from(savedState.value).length === Buffer.from(receivedState).length &&
+    crypto.timingSafeEqual(Buffer.from(savedState.value), Buffer.from(receivedState));
+
+  delete req.session.oauthState;
+
+  if (!validState) {
+    req.flash('error', 'Permintaan login OAuth tidak valid atau telah kedaluwarsa.');
+    return res.redirect('/auth/login');
+  }
+
+  try {
+    const profile = await exchangeCodeAndFetchProfile(provider, req.query.code);
+    const user = await findOrCreateOAuthUser(profile);
+
+    req.session.regenerate((regenErr) => {
+      if (regenErr) return next(regenErr);
+      req.session.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar_url: user.avatar_url
+      };
+      req.flash('success', `Berhasil masuk dengan ${label}.`);
+      return res.redirect('/events');
+    });
+  } catch (error) {
+    if (error?.message?.includes('belum dikonfigurasi pada server')) {
+      req.flash('error', error.message);
+      return res.redirect('/auth/login');
+    }
+    if (
+      error?.message?.includes('tidak dapat ditautkan otomatis') ||
+      error?.message?.includes('tidak menyediakan identitas')
+    ) {
+      req.flash('error', error.message);
+      return res.redirect('/auth/login');
+    }
     return next(error);
   }
 };

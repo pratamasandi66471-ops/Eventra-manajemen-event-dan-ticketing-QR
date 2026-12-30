@@ -1,0 +1,163 @@
+.flash-island-stack {
+  position: fixed;
+  top: calc(var(--topbar-height, 68px) + 14px);
+  left: 50%;
+  z-index: 1200;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.flash-island {
+  display: flex;
+  min-height: 46px;
+  max-width: calc(100vw - 32px);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: rgba(10, 10, 10, 0.92);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.92);
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(-10px) scale(0.92);
+  animation: toast-island-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.flash-island__badge {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  animation: toast-badge-pop 420ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+}
+
+.flash-island__badge svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.flash-island--success .flash-island__badge {
+  background: #10B981;
+}
+
+.flash-island--error .flash-island__badge {
+  background: #EF4444;
+}
+
+.flash-island--info .flash-island__badge,
+.flash-island--warning .flash-island__badge {
+  background: #FFFFFF;
+}
+
+.flash-island--warning .flash-island__badge {
+  background: #F59E0B;
+}
+
+.flash-island__message {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.flash-island__close {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 19px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.flash-island__close:hover,
+.flash-island__close:focus-visible {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.flash-island.is-leaving {
+  pointer-events: none;
+  animation: toast-island-leave 220ms ease forwards;
+}
+
+@keyframes toast-island-enter {
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes toast-island-leave {
+  to {
+    opacity: 0;
+    filter: blur(4px);
+    transform: translateY(-8px) scale(0.94);
+  }
+}
+
+@media (max-width: 420px) {
+  .flash-island {
+    width: calc(100vw - 32px);
+    border-radius: 20px;
+  }
+
+  .flash-island__message {
+    display: -webkit-box;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-island,
+  .flash-island__badge {
+    animation-duration: 1ms;
+    animation-delay: 0ms;
+  }
+
+  .flash-island.is-leaving {
+    animation-duration: 1ms;
+  }
+}

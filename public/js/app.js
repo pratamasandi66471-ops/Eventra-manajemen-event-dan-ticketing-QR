@@ -40,24 +40,13 @@
     });
   }
 
-  // 2. Flash Alerts Auto-Dismiss & Manual Close
-  document.querySelectorAll('.alert').forEach((alertEl) => {
-    const closeBtn = alertEl.querySelector('[data-alert-close]');
-    const dismiss = () => {
-      alertEl.classList.add('is-fading');
-      window.setTimeout(() => alertEl.remove(), 260);
-    };
-    if (closeBtn) closeBtn.addEventListener('click', dismiss);
-    window.setTimeout(dismiss, 5500);
-  });
-
-  // 3. Hydrate Quota Progress Bars (CSP-safe, tanpa inline style="")
+  // 2. Hydrate Quota Progress Bars (CSP-safe, tanpa inline style="")
   document.querySelectorAll('[data-progress-width]').forEach((bar) => {
     const width = Math.max(0, Math.min(100, Number(bar.getAttribute('data-progress-width')) || 0));
     bar.style.width = `${width}%`;
   });
 
-  // 4. Fallback Image Handler (CSP-safe, tanpa inline onerror="")
+  // 3. Fallback Image Handler (CSP-safe, tanpa inline onerror="")
   document.querySelectorAll('img[data-fallback-src]').forEach((img) => {
     img.addEventListener('error', () => {
       const fallback = img.getAttribute('data-fallback-src');
@@ -67,7 +56,7 @@
     }, { once: true });
   });
 
-  // 5. Show / Hide Password Toggle
+  // 4. Show / Hide Password Toggle
   document.querySelectorAll('[data-password-toggle]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const targetId = btn.getAttribute('data-password-toggle');
@@ -80,7 +69,7 @@
     });
   });
 
-  // 6. Live Subtotal Calculation on Event Detail Booking Form
+  // 5. Live Subtotal Calculation on Event Detail Booking Form
   const qtyInput = document.querySelector('[data-booking-qty]');
   const subtotalEl = document.querySelector('[data-booking-subtotal]');
   if (qtyInput && subtotalEl) {
@@ -100,12 +89,12 @@
     updateSubtotal();
   }
 
-  // 7. Print Trigger Buttons (CSP-safe, tanpa inline onclick="")
+  // 6. Print Trigger Buttons (CSP-safe, tanpa inline onclick="")
   document.querySelectorAll('[data-print]').forEach((btn) => {
     btn.addEventListener('click', () => window.print());
   });
 
-  // 8. Loading State on Form Submit (mencegah double submit)
+  // 7. Loading State on Form Submit (mencegah double submit)
   document.querySelectorAll('form[data-loading-form]').forEach((form) => {
     form.addEventListener('submit', () => {
       const submitBtn = form.querySelector('button[type="submit"]');
@@ -116,7 +105,7 @@
     });
   });
 
-  // 9. Accessible Delete Confirmation Modal
+  // 8. Accessible Delete Confirmation Modal
   const modal = document.getElementById('confirm-modal');
   const modalTitle = document.getElementById('confirm-modal-title');
   const modalMessage = document.getElementById('confirm-modal-message');

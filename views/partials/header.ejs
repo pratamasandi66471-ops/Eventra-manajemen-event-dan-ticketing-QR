@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/toast.css">
   <% if (currentPath === '/events' || currentPath === '/') { %>
     <link rel="stylesheet" href="/css/catalog.css">
   <% } %>
@@ -146,25 +147,36 @@
     <% } %>
   </nav>
 
-  <main class="container main-content">
+  <div class="flash-island-stack" aria-label="Notifikasi">
     <% if (success && success.length) { %>
       <% success.forEach((msg) => { %>
-        <div class="alert alert-success" role="status">
-          <span><%= msg %></span>
-          <button class="alert-dismiss" type="button" data-alert-close aria-label="Tutup pemberitahuan">
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-x"/></svg>
-          </button>
+        <div class="flash-island flash-island--success" role="status" aria-live="polite" data-toast>
+          <span class="flash-island__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="m9 12 2 2 4-4"></path>
+            </svg>
+          </span>
+          <span class="flash-island__message"><%= msg %></span>
+          <button class="flash-island__close" type="button" data-toast-close aria-label="Tutup notifikasi">×</button>
         </div>
       <% }) %>
     <% } %>
 
     <% if (error && error.length) { %>
       <% error.forEach((msg) => { %>
-        <div class="alert alert-danger" role="alert">
-          <span><%= msg %></span>
-          <button class="alert-dismiss" type="button" data-alert-close aria-label="Tutup pemberitahuan">
-            <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-x"/></svg>
-          </button>
+        <div class="flash-island flash-island--error" role="alert" aria-live="assertive" data-toast>
+          <span class="flash-island__badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 8v4M12 16h.01"></path>
+            </svg>
+          </span>
+          <span class="flash-island__message"><%= msg %></span>
+          <button class="flash-island__close" type="button" data-toast-close aria-label="Tutup notifikasi">×</button>
         </div>
       <% }) %>
     <% } %>
+  </div>
+
+  <main class="container main-content">

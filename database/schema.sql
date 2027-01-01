@@ -54,10 +54,17 @@ CREATE TABLE IF NOT EXISTS tickets (
   quantity INT UNSIGNED NOT NULL DEFAULT 1,
   total_price DECIMAL(12, 2) NOT NULL,
   status ENUM('pending', 'paid', 'checked_in', 'cancelled') NOT NULL DEFAULT 'pending',
+  payment_status ENUM('free','pending','paid','failed','expired') NOT NULL DEFAULT 'free',
+  amount INT UNSIGNED NOT NULL DEFAULT 0,
+  payment_order_id VARCHAR(100) NULL,
+  snap_token VARCHAR(255) NULL,
+  payment_method VARCHAR(50) NULL,
+  paid_at DATETIME NULL,
   qr_data MEDIUMTEXT NULL,
   purchased_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   checked_in_at DATETIME NULL,
   UNIQUE KEY uq_tickets_code (ticket_code),
+  UNIQUE KEY uq_tickets_order_id (payment_order_id),
   CONSTRAINT fk_tickets_event
     FOREIGN KEY (event_id) REFERENCES events(id)
     ON UPDATE CASCADE ON DELETE RESTRICT,

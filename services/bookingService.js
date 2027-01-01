@@ -54,6 +54,7 @@ async function bookTickets({ eventId, user, quantity }) {
     }
 
     const totalPrice = Number(event.price) * qty;
+    const isFreeTicket = totalPrice === 0;
     let insertId = null;
     let ticketCode = null;
     let qrBuffer = null;
@@ -61,17 +62,30 @@ async function bookTickets({ eventId, user, quantity }) {
     // Retry jika terjadi collision ticket_code unik (ER_DUP_ENTRY)
     for (let attempt = 1; attempt <= MAX_CODE_RETRIES; attempt += 1) {
       const candidateCode = createTicketCode();
-      const assets = await generateQrAssets(candidateCode);
+      const assets = isFreeTicket ? await generateQrAssets(candidateCode) : null;
       try {
         const [insertResult] = await connection.query(
           `INSERT INTO tickets
-             (ticket_code, event_id, user_id, attendee_name, attendee_email, quantity, total_price, status, qr_data)
-           VALUES (?, ?, ?, ?, ?, ?, ?, 'paid', ?)`,
-          [candidateCode, event.id, user.id, user.name, user.email, qty, totalPrice, assets.qrData]
+             (ticket_code, event_id, user_id, attendee_name, attendee_email, quantity, total_price,
+              status, payment_status, amount, qr_data)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            candidateCode,
+            event.id,
+            user.id,
+            user.name,
+            user.email,
+            qty,
+            totalPrice,
+            isFreeTicket ? 'paid' : 'pending',
+            isFreeTicket ? 'free' : 'pending',
+            isFreeTicket ? 0 : totalPrice,
+            isFreeTicket ? assets.qrData : null
+          ]
         );
         insertId = insertResult.insertId;
         ticketCode = candidateCode;
-        qrBuffer = assets.qrBuffer;
+        qrBuffer = assets ? assets.qrBuffer : null;
         break;
       } catch (insertError) {
         if (insertError?.code === 'ER_DUP_ENTRY' && attempt < MAX_CODE_RETRIES) {
@@ -99,14 +113,16 @@ async function bookTickets({ eventId, user, quantity }) {
     if (connection) connection.release();
   }
 
-  // Kirim email di luar transaksi agar kegagalan SMTP tidak membatalkan tiket yang sudah paid
-  await sendTicketConfirmation({
-    to: user.email,
-    attendeeName: user.name,
-    eventTitle: bookedData.eventTitle,
-    ticketCode: bookedData.ticketCode,
-    qrBuffer: bookedData.qrBuffer
-  });
+  // Tiket berbayar menunggu webhook Midtrans; email QR hanya dikirim untuk tiket gratis.
+  if (bookedData && bookedData.qrBuffer) {
+    await sendTicketConfirmation({
+      to: user.email,
+      attendeeName: user.name,
+      eventTitle: bookedData.eventTitle,
+      ticketCode: bookedData.ticketCode,
+      qrBuffer: bookedData.qrBuffer
+    });
+  }
 
   return {
     ok: true,

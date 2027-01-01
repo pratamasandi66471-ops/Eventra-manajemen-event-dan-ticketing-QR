@@ -5,8 +5,8 @@
   <span><%= backLink.label %></span>
 </a>
 
-<section class="ticket-detail">
-  <div class="panel ticket-main">
+<section class="ticket-detail-layout">
+  <div class="panel ticket-summary-card">
     <span class="eyebrow">E-Ticket Digital</span>
     <h1><%= ticket.event_title %></h1>
     <p class="muted"><%= formatDateTimeID(ticket.event_date) %> · <%= ticket.location %></p>
@@ -14,56 +14,97 @@
     <div class="ticket-divider"></div>
 
     <div class="ticket-data">
-      <div>
-        <small>Nama Peserta</small>
-        <strong><%= ticket.attendee_name %></strong>
-      </div>
-      <div>
-        <small>Kode Tiket</small>
-        <strong class="mono"><%= ticket.ticket_code %></strong>
-      </div>
-      <div>
-        <small>Jumlah</small>
-        <strong><%= ticket.quantity %> tiket</strong>
-      </div>
-      <div>
-        <small>Total Pembayaran</small>
-        <strong><%= Number(ticket.total_price) === 0 ? 'Gratis' : money(ticket.total_price) %></strong>
-      </div>
+      <div><small>Nama Peserta</small><strong><%= ticket.attendee_name %></strong></div>
+      <div><small>Kode Tiket</small><strong class="mono"><%= ticket.ticket_code %></strong></div>
+      <div><small>Order ID</small><strong class="mono"><%= ticket.payment_order_id || '-' %></strong></div>
+      <div><small>Jumlah</small><strong><%= ticket.quantity %> tiket</strong></div>
+      <div><small>Total Pembayaran</small><strong><%= Number(ticket.total_price) === 0 ? 'Gratis' : money(ticket.total_price) %></strong></div>
+      <div><small>Metode Bayar</small><strong><%= ticket.payment_method || '-' %></strong></div>
     </div>
 
-    <span class="status-badge <%= ticket.status %>">
-      <span class="status-dot" aria-hidden="true"></span>
-      <%= ticket.statusLabel %>
-    </span>
+    <div class="ticket-detail-status">
+      <span class="ticket-status-pill ticket-status-pill--<%= ticket.payment_status === 'pending' ? 'pending' : ticket.status === 'checked_in' ? 'neutral' : ticket.payment_status === 'free' ? 'free' : ticket.payment_status === 'paid' ? 'paid' : 'neutral' %>">
+        <%= ticket.statusLabel %>
+      </span>
+    </div>
 
-    <% if (ticket.checked_in_at) { %>
-      <p class="helper-text">
-        Check-in tercatat pada: <strong><%= formatDateTimeID(ticket.checked_in_at) %></strong>
-      </p>
+    <% if (ticket.payment_status === 'pending' && Number(ticket.total_price) > 0) { %>
+      <div class="payment-actions">
+        <button class="btn btn-primary btn-full" type="button" data-pay-ticket="<%= ticket.id %>" data-snap-token="<%= ticket.snap_token || '' %>">
+          Bayar Sekarang
+        </button>
+        <p class="helper-text" data-payment-message>QR Code aktif setelah pembayaran berhasil diverifikasi.</p>
+      </div>
     <% } %>
   </div>
 
   <aside class="panel qr-panel">
     <% if (ticket.hasValidQr) { %>
-      <img class="qr-image" src="<%= ticket.qr_data %>" alt="QR Code tiket <%= ticket.ticket_code %>">
+      <img class="qr-image" src="<%= ticket.qr_data %>" alt="QR Code tiket <%= ticket.ticket_code %>" data-ticket-qr>
       <strong>Tunjukkan QR Code ini</strong>
       <small class="muted">Petugas akan memindai kode ini saat Anda tiba di pintu masuk.</small>
     <% } else { %>
       <div class="qr-unavailable">
         <% if (ticket.status === 'checked_in') { %>
           Tiket ini sudah digunakan untuk check-in sehingga QR Code tidak lagi aktif.
+        <% } else if (ticket.payment_status === 'pending') { %>
+          QR Code akan aktif setelah pembayaran lunas dan tervalidasi.
         <% } else { %>
           QR Code tidak tersedia untuk status tiket ini.
         <% } %>
       </div>
     <% } %>
 
-    <button class="btn btn-secondary btn-full no-print" type="button" data-print>
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-printer"/></svg>
-      <span>Cetak Tiket</span>
-    </button>
+    <div class="qr-actions">
+      <button class="btn btn-secondary no-print" type="button" data-download-qr <%= ticket.hasValidQr ? '' : 'disabled' %>>
+        Download PNG
+      </button>
+      <button class="btn btn-secondary no-print" type="button" data-print <%= ticket.hasValidQr ? '' : 'disabled' %>>
+        Cetak Tiket
+      </button>
+    </div>
   </aside>
+
+  <div class="panel ticket-timeline-card">
+    <span class="eyebrow">Timeline Status</span>
+    <div class="ticket-timeline">
+      <div class="timeline-item is-done">
+        <span class="timeline-dot"></span>
+        <div>
+          <strong>Tiket Dipesan</strong>
+          <span><%= formatDateTimeID(ticket.purchased_at) %></span>
+        </div>
+      </div>
+      <div class="timeline-item <%= ticket.payment_status === 'paid' || ticket.payment_status === 'free' ? 'is-done' : ticket.payment_status === 'pending' ? 'is-current' : '' %>">
+        <span class="timeline-dot"></span>
+        <div>
+          <strong>Pembayaran</strong>
+          <% if (ticket.payment_status === 'free') { %>
+            <span>Gratis · Tidak memerlukan pembayaran</span>
+          <% } else if (ticket.payment_status === 'paid') { %>
+            <span>Lunas · <%= ticket.payment_method || 'Metode tidak tersedia' %> · <%= ticket.paid_at ? formatDateTimeID(ticket.paid_at) : 'Waktu tidak tersedia' %></span>
+          <% } else if (ticket.payment_status === 'expired') { %>
+            <span>Kedaluwarsa</span>
+          <% } else if (ticket.payment_status === 'failed') { %>
+            <span>Gagal / dibatalkan</span>
+          <% } else { %>
+            <span>Menunggu Pembayaran</span>
+          <% } %>
+        </div>
+      </div>
+      <div class="timeline-item <%= ticket.status === 'checked_in' ? 'is-done' : '' %>">
+        <span class="timeline-dot"></span>
+        <div>
+          <strong>Check-in Event</strong>
+          <% if (ticket.checked_in_at) { %>
+            <span>Sudah hadir · <%= formatDateTimeID(ticket.checked_in_at) %></span>
+          <% } else { %>
+            <span>Belum check-in</span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
 </section>
 
 <%- include('../partials/footer') %>

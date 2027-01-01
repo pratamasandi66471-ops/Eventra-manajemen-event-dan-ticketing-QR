@@ -21,5 +21,11 @@
   <script src="/js/app.js" defer></script>
   <script src="/js/navbar.js" defer></script>
   <script src="/js/toast.js" defer></script>
+  <% if (currentPath.startsWith('/tickets')) { %>
+    <script src="/js/payment.js" defer></script>
+  <% } %>
+  <% if (currentPath === '/tickets') { %>
+    <script src="/js/tickets-filter.js" defer></script>
+  <% } %>
 </body>
 </html>

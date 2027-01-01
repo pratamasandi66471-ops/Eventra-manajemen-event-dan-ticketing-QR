@@ -20,6 +20,7 @@ const eventRoutes = require('./routes/eventRoutes');
 const ticketRoutes = require('./routes/ticketRoutes');
 const checkinRoutes = require('./routes/checkinRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const paymentRoutes = require('./routes/paymentRoutes');
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -29,9 +30,7 @@ if (isProduction && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.l
 
 const app = express();
 app.disable('x-powered-by');
-if (isProduction) {
-  app.set('trust proxy', 1);
-}
+app.set('trust proxy', 1);
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -48,10 +47,28 @@ app.use(
         frameAncestors: ["'self'"],
         imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         mediaSrc: ["'self'"],
-        scriptSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+        scriptSrc: [
+          "'self'",
+          'https://cdn.jsdelivr.net',
+          'https://unpkg.com',
+          'https://app.sandbox.midtrans.com',
+          'https://app.midtrans.com'
+        ],
+        frameSrc: [
+          'https://app.sandbox.midtrans.com',
+          'https://app.midtrans.com'
+        ],
         workerSrc: ["'self'", 'blob:'],
         styleSrc: ["'self'", 'https://fonts.googleapis.com'],
-        connectSrc: ["'self'", 'https://cdn.jsdelivr.net', 'https://unpkg.com'],
+        connectSrc: [
+          "'self'",
+          'https://cdn.jsdelivr.net',
+          'https://unpkg.com',
+          'https://app.sandbox.midtrans.com',
+          'https://app.midtrans.com',
+          'https://api.sandbox.midtrans.com',
+          'https://api.midtrans.com'
+        ],
         objectSrc: ["'none'"],
         upgradeInsecureRequests: isProduction ? [] : null
       }
@@ -101,18 +118,24 @@ app.use(
     cookie: {
       httpOnly: true,
       sameSite: 'lax',
-      secure: isProduction,
+      secure: 'auto',
       maxAge: 1000 * 60 * 60 * 8
     }
   })
 );
 
 app.use(flash());
+
 app.use(csrfProtection);
 
 app.use((req, res, next) => {
   res.locals.currentUser = req.session.user || null;
   res.locals.currentPath = req.path;
+  res.locals.midtransClientKey = process.env.MIDTRANS_CLIENT_KEY || '';
+  res.locals.midtransSnapUrl =
+    String(process.env.MIDTRANS_IS_PRODUCTION || 'false').toLowerCase() === 'true'
+      ? 'https://app.midtrans.com/snap/snap.js'
+      : 'https://app.sandbox.midtrans.com/snap/snap.js';
   res.locals.success = req.flash('success');
   res.locals.error = req.flash('error');
   res.locals.money = (amount) =>
@@ -154,6 +177,7 @@ app.use('/checkin/scan', checkinLimiter);
 app.use('/auth', authRoutes);
 app.use('/events', eventRoutes);
 app.use('/tickets', ticketRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use('/checkin', checkinRoutes);
 app.use('/reports', reportRoutes);
 

@@ -32,6 +32,7 @@ function escapeHtml(value) {
 exports.sendTicketConfirmation = async ({ to, attendeeName, eventTitle, ticketCode, qrBuffer }) => {
   const mailer = getTransporter();
   if (!mailer) return { skipped: true };
+  if (!qrBuffer) return { skipped: true };
   try {
     await mailer.sendMail({
       from: process.env.SMTP_FROM || process.env.SMTP_USER,

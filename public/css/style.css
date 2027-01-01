@@ -1742,6 +1742,19 @@ textarea.form-control {
   background-color: var(--color-surface-alt);
 }
 
+.ticket-pay-label {
+  color: var(--color-emerald-dark);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.payment-actions {
+  margin-top: 20px;
+  display: grid;
+  gap: 8px;
+}
+
 .ticket-icon {
   width: 42px;
   height: 42px;

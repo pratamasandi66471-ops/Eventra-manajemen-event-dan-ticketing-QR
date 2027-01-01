@@ -6,7 +6,8 @@ const {
   buildAuthUrl,
   exchangeCodeAndFetchProfile,
   findOrCreateOAuthUser,
-  providerLabel
+  providerLabel,
+  resolveAppOrigin
 } = require('../services/oauthService');
 
 exports.loginForm = (req, res) => {
@@ -89,7 +90,8 @@ exports.login = async (req, res, next) => {
 
 exports.oauthStart = (req, res) => {
   const provider = req.params.provider;
-  const config = getProviderConfig(provider);
+  const appOrigin = resolveAppOrigin(req);
+  const config = getProviderConfig(provider, appOrigin);
 
   if (!config || !config.clientId || !config.clientSecret) {
     req.flash('error', `Login dengan ${providerLabel(provider)} belum dikonfigurasi pada server.`);
@@ -97,8 +99,13 @@ exports.oauthStart = (req, res) => {
   }
 
   const state = crypto.randomBytes(24).toString('hex');
-  req.session.oauthState = { provider, value: state };
-  return res.redirect(buildAuthUrl(provider, state));
+  req.session.oauthState = {
+    state,
+    provider,
+    redirectUri: config.callbackUrl,
+    createdAt: Date.now()
+  };
+  return res.redirect(buildAuthUrl(provider, state, appOrigin));
 };
 
 exports.oauthCallback = async (req, res, next) => {
@@ -113,12 +120,17 @@ exports.oauthCallback = async (req, res, next) => {
 
   const savedState = req.session.oauthState;
   const receivedState = typeof req.query.state === 'string' ? req.query.state : '';
+  const isExpired =
+    !savedState ||
+    typeof savedState.createdAt !== 'number' ||
+    Date.now() - savedState.createdAt > 10 * 60 * 1000;
   const validState =
     savedState &&
     savedState.provider === provider &&
-    typeof savedState.value === 'string' &&
-    Buffer.from(savedState.value).length === Buffer.from(receivedState).length &&
-    crypto.timingSafeEqual(Buffer.from(savedState.value), Buffer.from(receivedState));
+    typeof savedState.state === 'string' &&
+    !isExpired &&
+    Buffer.from(savedState.state).length === Buffer.from(receivedState).length &&
+    crypto.timingSafeEqual(Buffer.from(savedState.state), Buffer.from(receivedState));
 
   delete req.session.oauthState;
 
@@ -128,7 +140,11 @@ exports.oauthCallback = async (req, res, next) => {
   }
 
   try {
-    const profile = await exchangeCodeAndFetchProfile(provider, req.query.code);
+    const profile = await exchangeCodeAndFetchProfile(
+      provider,
+      req.query.code,
+      savedState.redirectUri
+    );
     const user = await findOrCreateOAuthUser(profile);
 
     req.session.regenerate((regenErr) => {

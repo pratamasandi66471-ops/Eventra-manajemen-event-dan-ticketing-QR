@@ -2,11 +2,15 @@ const { pool } = require('../config/db');
 const { bookTickets } = require('../services/bookingService');
 const { ensureValidTicketQr, isValidQrDataUrl } = require('../services/qrService');
 const { getTicketStatusLabel } = require('../utils/eventMeta');
+const {
+  applyMidtransStatusToTicket,
+  syncMidtransStatus
+} = require('../services/midtransService');
 
 exports.myTickets = async (req, res, next) => {
   try {
     const [tickets] = await pool.query(
-      `SELECT t.*, e.title AS event_title, e.event_date, e.location
+      `SELECT t.*, e.title AS event_title, e.event_date, e.location, e.banner_url, e.id AS event_id
        FROM tickets t
        JOIN events e ON e.id = t.event_id
        WHERE t.user_id = ?
@@ -66,7 +70,43 @@ exports.show = async (req, res, next) => {
       });
     }
 
-    const ticket = await ensureValidTicketQr(pool, rows[0]);
+    const rawTicket = rows[0];
+    if (
+      rawTicket.payment_status === 'pending' &&
+      rawTicket.payment_order_id
+    ) {
+      try {
+        const statusPayload = await syncMidtransStatus(rawTicket.payment_order_id);
+        await applyMidtransStatusToTicket(rawTicket.payment_order_id, statusPayload);
+      } catch (error) {
+        console.warn('[midtrans-sync]', {
+          order_id: rawTicket.payment_order_id,
+          message: error.message
+        });
+      }
+    }
+
+    const [syncedRows] = await pool.query(
+      'SELECT t.*, e.title AS event_title, e.event_date, e.location, e.category FROM tickets t JOIN events e ON e.id = t.event_id WHERE t.id = ? LIMIT 1',
+      [rawTicket.id]
+    );
+    const ticketRow = syncedRows[0] || rawTicket;
+    const effectiveStatus =
+      Number(ticketRow.total_price) > 0 && ticketRow.payment_status === 'pending'
+        ? 'pending'
+        : ticketRow.status;
+    const ticket =
+      effectiveStatus === 'paid'
+        ? await ensureValidTicketQr(pool, ticketRow)
+        : ticketRow;
+    const isPaidTicket =
+      Number(ticket.total_price) > 0 &&
+      ticket.status === 'paid' &&
+      ticket.payment_status === 'paid';
+    const isFreeTicket =
+      Number(ticket.total_price) === 0 &&
+      ticket.status === 'paid' &&
+      ticket.payment_status === 'free';
     const role = req.session.user.role;
     const backLink =
       role === 'participant'
@@ -77,8 +117,9 @@ exports.show = async (req, res, next) => {
       title: `Tiket ${ticket.ticket_code}`,
       ticket: {
         ...ticket,
-        statusLabel: getTicketStatusLabel(ticket.status),
-        hasValidQr: ticket.status === 'paid' && isValidQrDataUrl(ticket.qr_data)
+        status: effectiveStatus,
+        statusLabel: getTicketStatusLabel(effectiveStatus),
+        hasValidQr: (isPaidTicket || isFreeTicket) && isValidQrDataUrl(ticket.qr_data)
       },
       backLink
     });

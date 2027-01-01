@@ -26,6 +26,13 @@ function csrfProtection(req, res, next) {
     return next(new Error('Session middleware harus dimuat sebelum CSRF protection.'));
   }
 
+  if (
+    req.method === 'POST' &&
+    (req.originalUrl || req.url).split('?')[0] === '/api/payments/midtrans/notification'
+  ) {
+    return next();
+  }
+
   const token = getOrCreateToken(req.session);
   res.locals.csrfToken = token;
 

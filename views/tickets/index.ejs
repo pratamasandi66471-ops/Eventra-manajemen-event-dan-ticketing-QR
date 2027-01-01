@@ -1,45 +1,117 @@
 <%- include('../partials/header') %>
 
-<div class="page-heading">
-  <div>
-    <span class="eyebrow">Riwayat Pemesanan</span>
-    <h1>Tiket Saya</h1>
-    <p>Seluruh e-ticket yang telah Anda pesan beserta status validasi check-in.</p>
-  </div>
-  <div class="heading-actions">
-    <a class="btn btn-secondary" href="/events">
-      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-plus"/></svg>
-      <span>Cari Event Lain</span>
-    </a>
-  </div>
-</div>
+<%
+  const filterCounts = {
+    all: tickets.length,
+    active: tickets.filter((ticket) =>
+      ticket.status === 'paid' && ['paid', 'free'].includes(ticket.payment_status)
+    ).length,
+    pending: tickets.filter((ticket) => ticket.payment_status === 'pending').length,
+    checked: tickets.filter((ticket) => ticket.status === 'checked_in').length,
+    expired: tickets.filter((ticket) => ['failed', 'expired'].includes(ticket.payment_status)).length
+  };
+  const formatPaymentMethod = (method) => {
+    const labels = {
+      bank_transfer: 'Bank Transfer',
+      qris: 'QRIS',
+      gopay: 'GoPay',
+      echannel: 'Mandiri Bill',
+      shopeepay: 'ShopeePay'
+    };
+    const normalized = String(method || '').trim();
+    if (!normalized) return '';
+    if (labels[normalized.toLowerCase()]) return labels[normalized.toLowerCase()];
+    return normalized
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, (char) => char.toUpperCase());
+  };
+%>
 
-<% if (tickets.length) { %>
-  <div class="ticket-list">
-    <% tickets.forEach((ticket) => { %>
-      <a class="ticket-row" href="/tickets/<%= ticket.id %>">
-        <div class="ticket-icon">
-          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+<section class="ticket-history">
+  <div class="ticket-history-hero">
+    <span class="ticket-hero-kicker">Riwayat Pemesanan</span>
+    <h1>Tiket Saya</h1>
+  </div>
+
+  <div class="ticket-toolbar">
+    <div class="ticket-tabs" role="tablist" aria-label="Filter status tiket">
+      <button type="button" class="ticket-tab is-active" data-ticket-tab="all" role="tab" aria-selected="true">Semua <span><%= filterCounts.all %></span></button>
+      <button type="button" class="ticket-tab" data-ticket-tab="active" role="tab" aria-selected="false">Aktif <span><%= filterCounts.active %></span></button>
+      <button type="button" class="ticket-tab" data-ticket-tab="pending" role="tab" aria-selected="false">Menunggu Bayar <span><%= filterCounts.pending %></span></button>
+      <button type="button" class="ticket-tab" data-ticket-tab="checked" role="tab" aria-selected="false">Check-in <span><%= filterCounts.checked %></span></button>
+      <button type="button" class="ticket-tab" data-ticket-tab="expired" role="tab" aria-selected="false">Kedaluwarsa <span><%= filterCounts.expired %></span></button>
+    </div>
+    <label class="ticket-search">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-search"/></svg>
+      <input type="search" placeholder="Cari judul event atau Order ID" aria-label="Cari tiket" data-ticket-search>
+    </label>
+  </div>
+
+  <div class="ticket-card-grid" data-ticket-grid>
+    <% tickets.forEach((ticket) => {
+      const filterStatus =
+        ticket.status === 'checked_in' ? 'checked' :
+        ticket.payment_status === 'pending' ? 'pending' :
+        ['failed', 'expired'].includes(ticket.payment_status) ? 'expired' :
+        'active';
+      const isFree = Number(ticket.total_price) === 0;
+      const isPending = ticket.payment_status === 'pending';
+      const isChecked = ticket.status === 'checked_in';
+      const isExpired = ['failed', 'expired'].includes(ticket.payment_status);
+      const statusClass = isPending ? 'pending' : isExpired ? 'neutral' : isChecked ? 'neutral' : isFree ? 'free' : 'paid';
+      const statusLabel = isPending ? 'Menunggu Pembayaran' : isExpired ? 'Kedaluwarsa' : isChecked ? 'Sudah Check-in' : isFree ? 'Gratis' : 'Aktif';
+      const searchText = `${ticket.event_title} ${ticket.payment_order_id || ''} ${ticket.ticket_code}`.toLowerCase();
+    %>
+      <article
+        class="ticket-history-card"
+        data-ticket-card
+        data-status="<%= filterStatus %>"
+        data-search="<%= searchText %>"
+      >
+        <div class="ticket-history-thumbnail">
+          <% if (ticket.banner_url) { %>
+            <img src="<%= ticket.banner_url %>" alt="Banner <%= ticket.event_title %>" data-fallback-src="/images/event-placeholder.svg">
+          <% } else { %>
+            <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+          <% } %>
         </div>
-        <div class="ticket-info">
-          <strong><%= ticket.event_title %></strong>
-          <span class="mono"><%= ticket.ticket_code %> · <%= ticket.quantity %> tiket · <%= money(ticket.total_price) %></span>
-          <small><%= formatDateID(ticket.event_date) %> · <%= ticket.location %></small>
+
+        <div class="ticket-history-info">
+          <h2><%= ticket.event_title %></h2>
+          <p class="ticket-order">
+            <span class="mono"><%= ticket.payment_order_id || ticket.ticket_code %></span>
+            <span><%= ticket.quantity %> tiket</span>
+          </p>
+          <div class="ticket-chip-row">
+            <span class="ticket-chip"><%= isFree ? 'Gratis' : money(ticket.total_price) %></span>
+            <span class="ticket-chip"><%= formatPaymentMethod(ticket.payment_method) || (isFree ? 'Tanpa pembayaran' : 'Metode belum tersedia') %></span>
+            <span class="ticket-chip"><%= formatDateID(ticket.event_date) %></span>
+          </div>
         </div>
-        <span class="status-badge <%= ticket.status %>"><%= ticket.statusLabel %></span>
-        <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-up-right"/></svg>
-      </a>
+
+        <div class="ticket-history-actions">
+          <span class="ticket-status-pill ticket-status-pill--<%= statusClass %>"><%= statusLabel %></span>
+          <% if (isPending) { %>
+            <a class="btn btn-dark btn-sm" href="/tickets/<%= ticket.id %>">Lanjutkan Bayar</a>
+          <% } else if (isChecked) { %>
+            <span class="ticket-checkin-time"><%= ticket.checked_in_at ? formatDateTimeID(ticket.checked_in_at) : 'Sudah check-in' %></span>
+            <a class="text-link" href="/tickets/<%= ticket.id %>">Detail</a>
+          <% } else if (isExpired) { %>
+            <a class="btn btn-secondary btn-sm" href="/events/<%= ticket.event_id %>">Pesan Ulang</a>
+          <% } else { %>
+            <a class="btn btn-dark btn-sm" href="/tickets/<%= ticket.id %>">Lihat QR Tiket</a>
+          <% } %>
+        </div>
+      </article>
     <% }) %>
   </div>
-<% } else { %>
-  <div class="empty-state">
-    <div class="empty-icon">
-      <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
-    </div>
-    <h2>Belum ada tiket</h2>
-    <p>Anda belum memesan tiket event apa pun. Jelajahi daftar acara yang tersedia untuk mulai memesan.</p>
+
+  <div class="ticket-empty-filter" data-ticket-empty hidden>
+    <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-ticket"/></svg>
+    <h2>Tidak ada tiket pada filter ini</h2>
+    <p>Coba pilihan status atau kata pencarian yang berbeda.</p>
     <a class="btn btn-primary" href="/events">Jelajahi Event</a>
   </div>
-<% } %>
+</section>
 
 <%- include('../partials/footer') %>

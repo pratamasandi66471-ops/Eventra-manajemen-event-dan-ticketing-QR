@@ -1,4 +1,5 @@
 const { pool } = require('../config/db');
+const { getBaseUrl } = require('../utils/baseUrl');
 
 const PROVIDERS = {
   google: {
@@ -24,11 +25,54 @@ const PROVIDERS = {
   }
 };
 
-function getAppUrl() {
-  return (process.env.APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+function normalizeAllowedOrigin(raw) {
+  try {
+    const origin = new URL(String(raw || '').trim()).origin;
+    const parsed = new URL(origin);
+    const isLocalHttp =
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1');
+
+    if (parsed.protocol !== 'https:' && !isLocalHttp) return null;
+    return parsed.origin;
+  } catch {
+    return null;
+  }
 }
 
-function getProviderConfig(provider) {
+function getAllowedOrigins() {
+  const configured = [
+    process.env.APP_URL,
+    ...(process.env.ALLOWED_APP_ORIGINS || '').split(',')
+  ];
+  const origins = configured
+    .map(normalizeAllowedOrigin)
+    .filter(Boolean);
+  return new Set(origins);
+}
+
+function resolveAppOrigin(req) {
+  const allowedOrigins = getAllowedOrigins();
+  let candidate = '';
+
+  try {
+    candidate = new URL(`${req.protocol}://${req.get('host')}`).origin;
+  } catch {
+    candidate = '';
+  }
+
+  if (candidate && allowedOrigins.has(candidate)) return candidate;
+  return normalizeAllowedOrigin(process.env.APP_URL || getBaseUrl()) || 'http://localhost:3000';
+}
+
+function getCallbackUrl(provider, appOrigin) {
+  if (provider === 'github') {
+    return process.env.GITHUB_CALLBACK_URL || `${getBaseUrl()}/auth/github/callback`;
+  }
+  return `${appOrigin}/auth/${provider}/callback`;
+}
+
+function getProviderConfig(provider, appOrigin = getBaseUrl()) {
   const definition = PROVIDERS[provider];
   if (!definition) return null;
 
@@ -36,15 +80,15 @@ function getProviderConfig(provider) {
     provider,
     clientId: process.env[definition.clientIdEnv] || '',
     clientSecret: process.env[definition.clientSecretEnv] || '',
-    callbackUrl: `${getAppUrl()}/auth/${provider}/callback`,
+    callbackUrl: getCallbackUrl(provider, appOrigin),
     authorizeUrl: definition.authorizeUrl,
     tokenUrl: definition.tokenUrl,
     scope: definition.scope
   };
 }
 
-function buildAuthUrl(provider, state) {
-  const config = getProviderConfig(provider);
+function buildAuthUrl(provider, state, appOrigin = resolveAppOrigin()) {
+  const config = getProviderConfig(provider, appOrigin);
   if (!config) throw new Error(`Provider OAuth "${provider}" tidak didukung.`);
 
   const params = new URLSearchParams({
@@ -76,8 +120,9 @@ async function parseJsonResponse(response, provider) {
   return body;
 }
 
-async function exchangeCodeAndFetchProfile(provider, code) {
+async function exchangeCodeAndFetchProfile(provider, code, redirectUri) {
   const config = getProviderConfig(provider);
+  if (config && redirectUri) config.callbackUrl = redirectUri;
   if (!config || !config.clientId || !config.clientSecret) {
     throw new Error(`Login dengan ${providerLabel(provider)} belum dikonfigurasi pada server.`);
   }
@@ -205,5 +250,7 @@ module.exports = {
   buildAuthUrl,
   exchangeCodeAndFetchProfile,
   findOrCreateOAuthUser,
-  providerLabel
+  providerLabel,
+  resolveAppOrigin,
+  normalizeAllowedOrigin
 };

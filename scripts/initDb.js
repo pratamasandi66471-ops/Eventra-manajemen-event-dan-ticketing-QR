@@ -97,6 +97,49 @@ async function initDatabase() {
       '(auth_provider, provider_id)'
     );
 
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'payment_status',
+      "ENUM('free','pending','paid','failed','expired') NOT NULL DEFAULT 'free'"
+    );
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'amount',
+      'INT UNSIGNED NOT NULL DEFAULT 0'
+    );
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'payment_order_id',
+      'VARCHAR(100) NULL'
+    );
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'snap_token',
+      'VARCHAR(255) NULL'
+    );
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'payment_method',
+      'VARCHAR(50) NULL'
+    );
+    await ensureColumnExists(
+      connection,
+      'tickets',
+      'paid_at',
+      'DATETIME NULL'
+    );
+    await ensureIndexExists(
+      connection,
+      'tickets',
+      'uq_tickets_order_id',
+      '(payment_order_id)'
+    );
+
     console.log('[db:init] Schema Eventra berhasil diinisialisasi tanpa menghapus data yang ada.');
   } finally {
     await connection.end();

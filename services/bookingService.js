@@ -3,6 +3,7 @@ const { pool } = require('../config/db');
 const { isEventEnded } = require('../utils/date');
 const { generateQrAssets } = require('./qrService');
 const { sendTicketConfirmation } = require('../utils/mailer');
+const { createNotification } = require('./notificationService');
 
 const MAX_CODE_RETRIES = 5;
 
@@ -102,7 +103,8 @@ async function bookTickets({ eventId, user, quantity }) {
       ticketId: insertId,
       ticketCode,
       eventTitle: event.title,
-      qrBuffer
+      qrBuffer,
+      isFreeTicket
     };
   } catch (error) {
     if (connection && !committed) {
@@ -123,6 +125,16 @@ async function bookTickets({ eventId, user, quantity }) {
       qrBuffer: bookedData.qrBuffer
     });
   }
+
+  await createNotification({
+    userId: user.id,
+    type: bookedData.isFreeTicket ? 'success' : 'payment',
+    title: bookedData.isFreeTicket ? 'Tiket berhasil diterbitkan' : 'Menunggu pembayaran',
+    message: bookedData.isFreeTicket
+      ? `Tiket ${bookedData.ticketCode} berhasil diterbitkan.`
+      : `Tiket ${bookedData.ticketCode} menunggu pembayaran Midtrans.`,
+    linkUrl: `/tickets/${bookedData.ticketId}`
+  });
 
   return {
     ok: true,

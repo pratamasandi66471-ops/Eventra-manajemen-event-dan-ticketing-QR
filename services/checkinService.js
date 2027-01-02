@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { getTicketStatusLabel } = require('../utils/eventMeta');
+const { createNotification } = require('./notificationService');
 
 async function validateAndCheckIn({ ticketCode, scannedBy }) {
   const code = String(ticketCode || '').trim().toUpperCase().slice(0, 40);
@@ -11,7 +12,7 @@ async function validateAndCheckIn({ ticketCode, scannedBy }) {
 
     const [rows] = code
       ? await connection.query(
-          `SELECT t.id, t.ticket_code, t.attendee_name, t.quantity, t.status, t.checked_in_at, e.title AS event_title
+          `SELECT t.id, t.ticket_code, t.user_id, t.attendee_name, t.quantity, t.status, t.checked_in_at, e.title AS event_title
            FROM tickets t
            JOIN events e ON e.id = t.event_id
            WHERE t.ticket_code = ?
@@ -56,6 +57,16 @@ async function validateAndCheckIn({ ticketCode, scannedBy }) {
     );
 
     await connection.commit();
+
+    if (result === 'success' && ticket) {
+      await createNotification({
+        userId: ticket.user_id,
+        type: 'checkin',
+        title: 'Check-in berhasil',
+        message: `Check-in tiket ${ticket.ticket_code} berhasil.`,
+        linkUrl: `/tickets/${ticket.id}`
+      });
+    }
 
     return {
       result,

@@ -21,6 +21,9 @@ const ticketRoutes = require('./routes/ticketRoutes');
 const checkinRoutes = require('./routes/checkinRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const paymentRoutes = require('./routes/paymentRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const profileRoutes = require('./routes/profileRoutes');
+const notificationService = require('./services/notificationService');
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -31,6 +34,10 @@ if (isProduction && (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.l
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()');
+  next();
+});
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -128,7 +135,7 @@ app.use(flash());
 
 app.use(csrfProtection);
 
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   res.locals.currentUser = req.session.user || null;
   res.locals.currentPath = req.path;
   res.locals.midtransClientKey = process.env.MIDTRANS_CLIENT_KEY || '';
@@ -146,6 +153,23 @@ app.use((req, res, next) => {
     }).format(Number(amount) || 0);
   res.locals.formatDateID = formatDateID;
   res.locals.formatDateTimeID = formatDateTimeID;
+  res.locals.unreadNotificationsCount = 0;
+  res.locals.recentNotifications = [];
+
+  const isApiRequest = req.path.startsWith('/api/');
+  const isHtmlPage = req.method === 'GET' && req.accepts(['html', 'json']) === 'html';
+  if (req.session.user && isHtmlPage && !isApiRequest) {
+    try {
+      const [count, notifications] = await Promise.all([
+        notificationService.getUnreadCount(req.session.user.id),
+        notificationService.getUserNotifications(req.session.user.id, { filter: 'all', limit: 5 })
+      ]);
+      res.locals.unreadNotificationsCount = count;
+      res.locals.recentNotifications = notifications;
+    } catch (error) {
+      console.warn('[notifications] Gagal memuat notifikasi:', error.message);
+    }
+  }
   next();
 });
 
@@ -180,6 +204,8 @@ app.use('/tickets', ticketRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/checkin', checkinRoutes);
 app.use('/reports', reportRoutes);
+app.use('/notifications', notificationRoutes);
+app.use('/profile', profileRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

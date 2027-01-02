@@ -4,20 +4,36 @@
   const form = document.getElementById('manual-form');
   if (!form) return;
 
-  const resultBox = document.getElementById('scan-result');
   const input = document.getElementById('ticket-code');
-  const startBtn = document.getElementById('start-scan');
-  const stopBtn = document.getElementById('stop-scan');
+  const cameraToggle = document.getElementById('camera-toggle');
+  const cameraToggleText = document.querySelector('[data-camera-toggle-text]');
   const cameraStatus = document.getElementById('camera-status');
+  const cameraError = document.getElementById('camera-error');
   const recentLogsBody = document.getElementById('recent-logs-body');
   const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+  const toast = document.querySelector('[data-checkin-toast]');
+  const toastIcon = document.querySelector('[data-checkin-toast-icon]');
+  const toastTitle = document.querySelector('[data-checkin-toast-title]');
+  const toastPerson = document.querySelector('[data-checkin-toast-person]');
+  const toastMessage = document.querySelector('[data-checkin-toast-message]');
+  const toastClose = document.querySelector('[data-checkin-toast-close]');
+  const soundToggle = document.querySelector('[data-sound-toggle]');
+  const soundToggleText = document.querySelector('[data-sound-toggle-text]');
+  const pagination = document.querySelector('[data-checkin-pagination]');
+  const prevPageButton = document.querySelector('[data-checkin-prev]');
+  const nextPageButton = document.querySelector('[data-checkin-next]');
+  const pageLabel = document.querySelector('[data-checkin-page-label]');
 
   let scanner = null;
   let busy = false;
   let isScanning = false;
+  let soundEnabled = true;
+  let audioContext = null;
+  let toastTimer = null;
+  let checkinPage = 1;
+  const PAGE_SIZE = 6;
 
-  // Cooldown 3.5 detik per kode tiket di frontend untuk mencegah duplikat palsu saat QR masih di depan kamera
-  const COOLDOWN_MS = 3500;
+  const COOLDOWN_MS = 2500;
   let lastCode = '';
   let lastScanAt = 0;
 
@@ -34,6 +50,109 @@
     if (textEl) textEl.textContent = label;
   }
 
+  function getAudioContext() {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    if (!audioContext) audioContext = new AudioContextClass();
+    return audioContext;
+  }
+
+  async function playTone(frequency, durationMs) {
+    const context = getAudioContext();
+    if (!context) return;
+    if (context.state === 'suspended') await context.resume();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    const now = context.currentTime;
+    oscillator.type = 'sine';
+    oscillator.frequency.setValueAtTime(frequency, now);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + durationMs / 1000);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(now);
+    oscillator.stop(now + durationMs / 1000);
+  }
+
+  async function playFeedback(kind) {
+    if (!soundEnabled) return;
+    try {
+      if (kind === 'success') {
+        await playTone(880, 120);
+        navigator.vibrate?.(80);
+      } else {
+        await playTone(280, 110);
+        window.setTimeout(() => playTone(280, 110), 70);
+        navigator.vibrate?.([100, 60, 100]);
+      }
+    } catch (error) {
+      console.warn('[checkin] Feedback audio tidak tersedia:', error.message);
+    }
+  }
+
+  function hideCheckinToast() {
+    if (!toast) return;
+    toast.classList.remove('is-visible');
+    window.setTimeout(() => {
+      if (!toast.classList.contains('is-visible')) toast.hidden = true;
+    }, 220);
+  }
+
+  function showCheckinToast(data) {
+    if (!toast) return;
+    const kind = data.result === 'success' ? 'success' : data.result === 'duplicate' ? 'warning' : 'error';
+    const title =
+      data.result === 'success'
+        ? 'Check-in Berhasil'
+        : data.result === 'duplicate'
+          ? 'Sudah Digunakan'
+          : 'Tiket Ditolak';
+    toast.className = `checkin-toast is-visible checkin-toast--${kind}`;
+    toast.hidden = false;
+    toastTitle.textContent = title;
+    toastPerson.textContent = data.ticket?.attendee || 'Peserta tidak dikenal';
+    const eventName = data.ticket?.event ? ` · ${data.ticket.event}` : '';
+    const ticketCode = data.ticket?.code ? ` · ${data.ticket.code}` : '';
+    toastMessage.textContent = `${data.note || ''}${eventName}${ticketCode}`.trim();
+    toastIcon.textContent = kind === 'success' ? '✓' : kind === 'warning' ? '!' : '×';
+
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(hideCheckinToast, 2800);
+    playFeedback(kind);
+  }
+
+  function showCameraError(message) {
+    if (cameraError) {
+      cameraError.textContent = message;
+      cameraError.hidden = false;
+    }
+  }
+
+  function clearCameraError() {
+    if (cameraError) {
+      cameraError.textContent = '';
+      cameraError.hidden = true;
+    }
+  }
+
+  function describeCameraError(error) {
+    const name = error?.name || '';
+    if (name === 'NotAllowedError' || name === 'SecurityError') {
+      return 'Izin kamera ditolak. Aktifkan izin kamera pada pengaturan browser lalu coba lagi.';
+    }
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+      return 'Kamera tidak ditemukan pada perangkat ini. Sambungkan kamera atau gunakan input kode manual.';
+    }
+    if (name === 'NotReadableError' || name === 'TrackStartError') {
+      return 'Kamera sedang digunakan aplikasi lain atau tidak dapat diaktifkan. Tutup aplikasi lain lalu coba lagi.';
+    }
+    if (name === 'OverconstrainedError') {
+      return 'Kamera tidak mendukung pengaturan yang diminta. Mencoba kamera yang tersedia.';
+    }
+    return error?.message || 'Tidak dapat mengaktifkan kamera. Pastikan izin kamera diberikan dan coba lagi.';
+  }
+
   function clearChildren(el) {
     while (el.firstChild) el.removeChild(el.firstChild);
   }
@@ -43,28 +162,6 @@
     if (className) node.className = className;
     if (text !== undefined && text !== null) node.textContent = String(text);
     return node;
-  }
-
-  /**
-   * Menampilkan hasil validasi dengan DOM API (tanpa innerHTML) agar aman dari XSS.
-   */
-  function showResult(data) {
-    const meta = STATUS_META[data.result] || STATUS_META.invalid;
-    resultBox.className = `scan-result ${meta.className}`;
-    clearChildren(resultBox);
-
-    resultBox.appendChild(createEl('strong', '', meta.title));
-    resultBox.appendChild(createEl('p', '', data.note || ''));
-
-    if (data.ticket) {
-      const details = createEl('div', 'result-ticket-meta');
-      details.appendChild(createEl('b', '', data.ticket.attendee));
-      details.appendChild(createEl('span', '', data.ticket.event));
-      details.appendChild(
-        createEl('span', 'mono', `${data.ticket.code} · ${data.ticket.quantity} tiket · ${data.ticket.statusLabel || ''}`)
-      );
-      resultBox.appendChild(details);
-    }
   }
 
   function renderRecentLogs(logs) {
@@ -95,6 +192,28 @@
       tr.appendChild(createEl('td', '', log.scan_time || '-'));
       recentLogsBody.appendChild(tr);
     });
+
+    checkinPage = 1;
+    renderCheckinPagination();
+  }
+
+  function getCheckinRows() {
+    return Array.from(recentLogsBody?.querySelectorAll('tr') || []).filter((row) => !row.querySelector('.empty-cell'));
+  }
+
+  function renderCheckinPagination() {
+    const rows = getCheckinRows();
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    checkinPage = Math.min(checkinPage, totalPages);
+
+    rows.forEach((row, index) => {
+      row.hidden = index < (checkinPage - 1) * PAGE_SIZE || index >= checkinPage * PAGE_SIZE;
+    });
+
+    if (pagination) pagination.hidden = rows.length <= PAGE_SIZE;
+    if (pageLabel) pageLabel.textContent = `${checkinPage} / ${totalPages}`;
+    if (prevPageButton) prevPageButton.disabled = checkinPage <= 1;
+    if (nextPageButton) nextPageButton.disabled = checkinPage >= totalPages;
   }
 
   async function validateCode(rawCode, fromCamera = false) {
@@ -127,7 +246,7 @@
         throw new Error(data.note || 'Validasi tiket gagal.');
       }
 
-      showResult(data);
+      showCheckinToast(data);
       if (data.recentLogs) {
         renderRecentLogs(data.recentLogs);
       }
@@ -136,10 +255,11 @@
         input.focus();
       }
     } catch (error) {
-      showResult({
+      const errorData = {
         result: 'invalid',
         note: error.message || 'Terjadi gangguan jaringan saat validasi.'
-      });
+      };
+      showCheckinToast(errorData);
     } finally {
       busy = false;
     }
@@ -150,11 +270,48 @@
     validateCode(input.value, false);
   });
 
-  if (startBtn) {
-    startBtn.addEventListener('click', async () => {
-      if (isScanning) return;
+  toastClose?.addEventListener('click', hideCheckinToast);
+  soundToggle?.addEventListener('click', async () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.setAttribute('aria-pressed', String(soundEnabled));
+    if (soundToggleText) soundToggleText.textContent = soundEnabled ? 'Suara Aktif' : 'Suara Senyap';
+    if (soundEnabled) {
+      const context = getAudioContext();
+      if (context?.state === 'suspended') await context.resume();
+    }
+  });
+
+  if (cameraToggle) {
+    cameraToggle.addEventListener('click', async () => {
+      if (isScanning) {
+        try {
+          await scanner.stop();
+          isScanning = false;
+          setCameraStatus(false, 'Kamera Nonaktif');
+          cameraToggle.classList.remove('is-stopping');
+          cameraToggle.setAttribute('aria-pressed', 'false');
+          if (cameraToggleText) cameraToggleText.textContent = 'Aktifkan Kamera';
+        } catch (error) {
+          console.error('[checkin] Gagal menghentikan kamera:', error);
+        }
+        return;
+      }
+
+      const context = getAudioContext();
+      if (context?.state === 'suspended') await context.resume();
+      clearCameraError();
+      if (!window.isSecureContext && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+        showCameraError('Kamera membutuhkan koneksi HTTPS (mis. ngrok) atau localhost.');
+        setCameraStatus(false, 'Kamera Nonaktif');
+        return;
+      }
+      if (!navigator.mediaDevices?.getUserMedia) {
+        showCameraError('Kamera membutuhkan koneksi HTTPS (mis. ngrok) atau localhost.');
+        setCameraStatus(false, 'Kamera Nonaktif');
+        return;
+      }
       if (!window.Html5Qrcode) {
-        showResult({
+        showCheckinToast({
           result: 'invalid',
           note: 'Library pemindai kamera gagal dimuat. Gunakan input kode manual atau periksa koneksi internet.'
         });
@@ -165,39 +322,62 @@
         if (!scanner) {
           scanner = new window.Html5Qrcode('reader');
         }
-        const cameras = await window.Html5Qrcode.getCameras();
-        if (!cameras.length) {
-          throw new Error('Perangkat kamera tidak ditemukan.');
+        let cameras = [];
+        try {
+          cameras = await window.Html5Qrcode.getCameras();
+        } catch (error) {
+          throw error;
         }
-        await scanner.start(
-          cameras[0].id,
-          { fps: 10, qrbox: { width: 220, height: 220 } },
-          (decodedText) => validateCode(decodedText, true),
-          () => {}
-        );
+        if (!cameras.length) {
+          const error = new Error('Perangkat kamera tidak ditemukan.');
+          error.name = 'NotFoundError';
+          throw error;
+        }
+
+        const preferredCamera =
+          cameras.find((camera) => /back|rear|environment/i.test(camera.label)) || cameras[0];
+        try {
+          await scanner.start(
+            preferredCamera.id,
+            { fps: 10, qrbox: { width: 220, height: 220 }, videoConstraints: { facingMode: 'environment' } },
+            (decodedText) => validateCode(decodedText, true),
+            () => {}
+          );
+        } catch (error) {
+          await scanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 220, height: 220 } },
+            (decodedText) => validateCode(decodedText, true),
+            () => {}
+          );
+        }
         isScanning = true;
         setCameraStatus(true, 'Kamera Aktif');
+        clearCameraError();
+        cameraToggle.classList.add('is-stopping');
+        cameraToggle.setAttribute('aria-pressed', 'true');
+        if (cameraToggleText) cameraToggleText.textContent = 'Hentikan Kamera';
       } catch (error) {
         isScanning = false;
         setCameraStatus(false, 'Kamera Nonaktif');
-        showResult({
+        showCameraError(describeCameraError(error));
+        showCheckinToast({
           result: 'invalid',
-          note: error.message || 'Tidak dapat mengaktifkan kamera. Pastikan izin kamera diberikan.'
+          note: describeCameraError(error)
         });
       }
     });
   }
 
-  if (stopBtn) {
-    stopBtn.addEventListener('click', async () => {
-      if (!scanner || !isScanning) return;
-      try {
-        await scanner.stop();
-        isScanning = false;
-        setCameraStatus(false, 'Kamera Nonaktif');
-      } catch (error) {
-        console.error('[checkin] Gagal menghentikan kamera:', error);
-      }
-    });
-  }
+  prevPageButton?.addEventListener('click', () => {
+    checkinPage = Math.max(1, checkinPage - 1);
+    renderCheckinPagination();
+  });
+
+  nextPageButton?.addEventListener('click', () => {
+    checkinPage += 1;
+    renderCheckinPagination();
+  });
+
+  renderCheckinPagination();
 })();

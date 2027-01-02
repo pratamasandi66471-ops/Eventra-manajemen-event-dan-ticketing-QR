@@ -3,6 +3,7 @@ const { getBaseUrl } = require('../utils/baseUrl');
 const { pool } = require('../config/db');
 const { generateQrAssets } = require('./qrService');
 const { sendTicketConfirmation } = require('../utils/mailer');
+const { createNotification } = require('./notificationService');
 
 function isProduction() {
   return String(process.env.MIDTRANS_IS_PRODUCTION || 'false').toLowerCase() === 'true';
@@ -210,6 +211,28 @@ async function applyMidtransStatusToTicket(orderId, payload) {
         eventTitle: ticket.event_title,
         ticketCode: ticket.ticket_code,
         qrBuffer: assets.qrBuffer
+      });
+      await createNotification({
+        userId: ticket.user_id,
+        type: 'payment',
+        title: 'Pembayaran berhasil',
+        message: 'Pembayaran berhasil! QR tiket sudah aktif.',
+        linkUrl: `/tickets/${ticket.id}`
+      });
+    }
+
+    if (
+      ticket.status !== 'cancelled' &&
+      (paymentStatus === 'expired' || paymentStatus === 'failed')
+    ) {
+      await createNotification({
+        userId: ticket.user_id,
+        type: 'warning',
+        title: paymentStatus === 'expired' ? 'Pembayaran kedaluwarsa' : 'Pembayaran gagal',
+        message: paymentStatus === 'expired'
+          ? 'Pembayaran tiket telah kedaluwarsa.'
+          : 'Pembayaran tiket gagal atau dibatalkan.',
+        linkUrl: `/tickets/${ticket.id}`
       });
     }
 

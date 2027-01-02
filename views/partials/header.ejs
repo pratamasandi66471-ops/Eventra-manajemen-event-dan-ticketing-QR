@@ -17,6 +17,12 @@
   <% if (currentPath === '/auth/login' || currentPath === '/auth/register') { %>
     <link rel="stylesheet" href="/css/auth.css">
   <% } %>
+  <% if (currentPath === '/profile' || currentPath === '/notifications') { %>
+    <link rel="stylesheet" href="/css/profile.css">
+  <% } %>
+  <% if (currentPath === '/notifications') { %>
+    <link rel="stylesheet" href="/css/notifications.css">
+  <% } %>
   <% if (currentPath === '/tickets' || currentPath.startsWith('/tickets/')) { %>
     <link rel="stylesheet" href="/css/tickets.css">
   <% } %>
@@ -39,6 +45,15 @@
       <a class="brand" href="/events" aria-label="Beranda Eventra">
         <img src="/images/eventra-logo-rmv.png" alt="Eventra" class="brand-logo">
       </a>
+
+      <% if (currentUser) { %>
+        <a class="mobile-notification <%= currentPath === '/notifications' ? 'is-active' : '' %>" href="/notifications" aria-label="Notifikasi">
+          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-bell"/></svg>
+          <% if (unreadNotificationsCount > 0) { %>
+            <span class="notification-badge"><%= unreadNotificationsCount %></span>
+          <% } %>
+        </a>
+      <% } %>
 
       <nav class="nav" id="primary-nav" data-nav aria-label="Navigasi utama">
         <a class="nav-link <%= currentPath.startsWith('/events') && currentPath !== '/events/new' ? 'is-active' : '' %>" href="/events">
@@ -69,15 +84,39 @@
 
           <span class="nav-divider" aria-hidden="true"></span>
 
-          <span class="user-pill">
+          <a class="user-pill" href="/profile">
             <span><%= currentUser.name %></span>
             <span class="user-role"><%= currentUser.role %></span>
-          </span>
+          </a>
 
-          <form action="/auth/logout" method="POST" class="inline-form">
-            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-            <button class="btn btn-ghost btn-sm" type="submit">Keluar</button>
-          </form>
+          <div class="notification-menu" data-notification-menu>
+            <button class="notification-trigger" type="button" aria-label="Notifikasi" aria-expanded="false" data-notification-trigger>
+              <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-bell"/></svg>
+              <% if (unreadNotificationsCount > 0) { %>
+                <span class="notification-badge"><%= unreadNotificationsCount %></span>
+              <% } %>
+            </button>
+            <div class="notification-popover" data-notification-popover hidden>
+              <div class="notification-popover-head">
+                <strong>Notifikasi</strong>
+                <form action="/notifications/read-all" method="POST" data-notification-read-all>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit">Tandai semua dibaca</button>
+                </form>
+              </div>
+              <% if (recentNotifications.length) { %>
+                <% recentNotifications.forEach((notification) => { %>
+                  <a class="notification-popover-item <%= notification.is_read ? '' : 'is-unread' %>" href="<%= notification.link_url || '/notifications' %>">
+                    <span class="notification-dot"></span>
+                    <span><strong><%= notification.title %></strong><small><%= notification.message %></small></span>
+                  </a>
+                <% }) %>
+              <% } else { %>
+                <p class="notification-empty">Belum ada notifikasi.</p>
+              <% } %>
+              <a class="notification-popover-all" href="/notifications">Lihat semua</a>
+            </div>
+          </div>
         <% } else { %>
           <span class="nav-divider" aria-hidden="true"></span>
           <a class="nav-link <%= currentPath === '/auth/login' ? 'is-active' : '' %>" href="/auth/login">
@@ -134,13 +173,10 @@
         </a>
       <% } %>
 
-      <form action="/auth/logout" method="POST" class="bottom-nav-form">
-        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-        <button class="bottom-nav-item" type="submit" aria-label="Keluar">
-          <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-log-out"/></svg>
-          <span>Keluar</span>
-        </button>
-      </form>
+      <a class="bottom-nav-item <%= currentPath === '/profile' ? 'is-active' : '' %>" href="/profile" aria-label="Profil">
+        <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-user"/></svg>
+        <span>Profil</span>
+      </a>
     <% } else { %>
       <a class="bottom-nav-item <%= currentPath.startsWith('/events') ? 'is-active' : '' %>" href="/events" aria-label="Event">
         <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-calendar"/></svg>

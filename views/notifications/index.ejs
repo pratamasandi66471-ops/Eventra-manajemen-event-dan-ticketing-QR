@@ -1,0 +1,114 @@
+<%- include('../partials/header') %>
+
+<%
+  const groups = { today: [], yesterday: [], previous: [] };
+  const now = new Date();
+  const todayKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(now);
+  const yesterday = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  const yesterdayKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(yesterday);
+
+  const categoryLabel = {
+    payment: 'Pembayaran',
+    checkin: 'Check-in',
+    warning: 'Peringatan',
+    success: 'Tiket',
+    info: 'Info'
+  };
+
+  notifications.forEach((notification) => {
+    const raw = notification.created_at instanceof Date
+      ? notification.created_at
+      : new Date(String(notification.created_at).replace(' ', 'T') + '+07:00');
+    const key = Number.isFinite(raw.getTime())
+      ? new Intl.DateTimeFormat('en-CA', {
+          timeZone: 'Asia/Jakarta',
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit'
+        }).format(raw)
+      : '';
+    const group = key === todayKey ? 'today' : key === yesterdayKey ? 'yesterday' : 'previous';
+    groups[group].push(notification);
+  });
+%>
+
+<main class="public-inbox">
+  <div class="public-inbox-controls">
+    <h1>Notifikasi</h1>
+    <% if (unreadCount > 0) { %>
+      <form action="/notifications/read-all" method="POST" data-notification-read-all>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <button class="public-inbox-read-all" type="submit">
+          <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-check-circle"/></svg>
+          <span>Tandai dibaca</span>
+        </button>
+      </form>
+    <% } %>
+  </div>
+
+  <nav class="public-inbox-tabs" aria-label="Filter notifikasi">
+    <a class="<%= filter === 'all' ? 'is-active' : '' %>" href="/notifications">Semua</a>
+    <a class="<%= filter === 'unread' ? 'is-active' : '' %>" href="/notifications?filter=unread">Belum dibaca</a>
+  </nav>
+
+  <% if (notifications.length) { %>
+    <div class="public-inbox-list">
+      <% ['today', 'yesterday', 'previous'].forEach((groupName) => {
+        const items = groups[groupName];
+        const groupTitle = groupName === 'today' ? 'Hari Ini' : groupName === 'yesterday' ? 'Kemarin' : 'Sebelumnya';
+      %>
+        <% if (items.length) { %>
+          <section class="notification-date-group">
+            <h2><%= groupTitle %></h2>
+            <div class="notification-flat-list">
+              <% items.forEach((notification) => {
+                const category = categoryLabel[notification.type] || 'Info';
+                const iconId = notification.type === 'payment' ? 'icon-ticket' : notification.type === 'checkin' ? 'icon-qr' : notification.type === 'warning' ? 'icon-alert' : 'icon-bell';
+              %>
+                <article
+                  class="notification-flat-item <%= notification.is_read ? '' : 'is-unread' %>"
+                  data-notification-id="<%= notification.id %>"
+                  data-link-url="<%= notification.link_url || '' %>"
+                >
+                  <span class="notification-flat-icon notification-flat-icon--<%= notification.type %>" aria-hidden="true">
+                    <svg class="icon" aria-hidden="true"><use href="#<%= iconId %>"/></svg>
+                    <% if (!notification.is_read) { %><span class="notification-unread-dot"></span><% } %>
+                  </span>
+                  <div class="notification-flat-content">
+                    <div class="notification-flat-meta">
+                      <span class="notification-category"><%= category %></span>
+                      <time><%= formatDateTimeID(notification.created_at) %></time>
+                    </div>
+                    <strong><%= notification.title %></strong>
+                    <p><%= notification.message %></p>
+                  </div>
+                  <button type="button" class="notification-flat-open" data-notification-open aria-label="Buka notifikasi">
+                    <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-right"/></svg>
+                  </button>
+                </article>
+              <% }) %>
+            </div>
+          </section>
+        <% } %>
+      <% }) %>
+    </div>
+  <% } else { %>
+    <div class="public-inbox-empty">
+      <svg class="icon icon-lg" aria-hidden="true"><use href="#icon-bell"/></svg>
+      <h2>Belum ada notifikasi</h2>
+      <p>Notifikasi terbaru akan muncul di sini.</p>
+    </div>
+  <% } %>
+</main>
+
+<%- include('../partials/footer') %>

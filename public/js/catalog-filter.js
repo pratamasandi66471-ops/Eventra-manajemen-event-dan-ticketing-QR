@@ -5,6 +5,62 @@
   const results = document.querySelector('#catalog-results');
   let abortController;
   let searchTimer;
+  let slowTimer;
+  let skeletonTimer;
+  let lastRequestUrl = null;
+
+  function clearCatalogStateTimers() {
+    window.clearTimeout(slowTimer);
+    window.clearTimeout(skeletonTimer);
+  }
+
+  function removeCatalogLoadingUi() {
+    results?.querySelector('[data-catalog-loading-ui]')?.remove();
+  }
+
+  function showCatalogLoadingUi() {
+    if (!results) return;
+    const loadingUi = document.createElement('div');
+    loadingUi.className = 'catalog-loading-ui';
+    loadingUi.dataset.catalogLoadingUi = '';
+
+    const slowText = document.createElement('p');
+    slowText.className = 'catalog-loading-slow';
+    slowText.dataset.catalogSlowText = '';
+    slowText.textContent = 'Masih memuat data…';
+    slowText.hidden = true;
+
+    const skeleton = document.createElement('div');
+    skeleton.className = 'catalog-skeleton-grid';
+    skeleton.setAttribute('aria-hidden', 'true');
+    for (let index = 0; index < 6; index += 1) {
+      const card = document.createElement('div');
+      card.className = 'catalog-skeleton-card';
+      card.appendChild(Object.assign(document.createElement('div'), { className: 'catalog-skeleton-media' }));
+      card.appendChild(Object.assign(document.createElement('div'), { className: 'catalog-skeleton-line' }));
+      card.appendChild(Object.assign(document.createElement('div'), { className: 'catalog-skeleton-line catalog-skeleton-line--short' }));
+      skeleton.appendChild(card);
+    }
+
+    loadingUi.append(slowText, skeleton);
+    results.appendChild(loadingUi);
+  }
+
+  function showCatalogError(url) {
+    if (!results) return;
+    const errorBox = document.createElement('div');
+    errorBox.className = 'catalog-load-error';
+    errorBox.dataset.catalogErrorUi = '';
+    const message = document.createElement('p');
+    message.textContent = 'Koneksi lambat atau gagal memuat data.';
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'btn btn-dark';
+    retry.textContent = 'Coba Lagi';
+    retry.addEventListener('click', () => updateCatalog(url));
+    errorBox.append(message, retry);
+    results.appendChild(errorBox);
+  }
 
   function syncFormFieldsFromUrl(url) {
     if (!form) return;
@@ -48,10 +104,22 @@
   async function updateCatalog(url, options = {}) {
     const { pushHistory = true, scrollToCatalog = false } = options;
     if (!results) return;
+    lastRequestUrl = url;
 
     if (abortController) abortController.abort();
     abortController = new AbortController();
     results.classList.add('is-loading');
+    removeCatalogLoadingUi();
+    results.querySelector('[data-catalog-error-ui]')?.remove();
+    clearCatalogStateTimers();
+
+    skeletonTimer = window.setTimeout(showCatalogLoadingUi, 180);
+    slowTimer = window.setTimeout(() => {
+      const slowText = results.querySelector('[data-catalog-slow-text]');
+      if (slowText) slowText.hidden = false;
+    }, 2500);
+
+    const timeoutId = window.setTimeout(() => abortController.abort(), 8000);
 
     try {
       const response = await fetch(url, {
@@ -80,9 +148,18 @@
         document.querySelector('#katalog-event')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     } catch (error) {
-      if (error.name !== 'AbortError') window.location.href = url;
+      if (error.name === 'AbortError') {
+        removeCatalogLoadingUi();
+        showCatalogError(url);
+      } else {
+        removeCatalogLoadingUi();
+        showCatalogError(url);
+      }
     } finally {
+      window.clearTimeout(timeoutId);
+      clearCatalogStateTimers();
       results.classList.remove('is-loading');
+      results.querySelector('[data-catalog-loading-ui]')?.remove();
     }
   }
 

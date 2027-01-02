@@ -1,0 +1,88 @@
+<%- include('../partials/header') %>
+
+<main class="profile-page">
+  <section class="profile-hero">
+    <a class="profile-back" href="/events">
+      <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-arrow-left"/></svg>
+      Kembali
+    </a>
+    <div class="profile-role"><%= profile.role %></div>
+    <div class="profile-avatar-wrap">
+      <% if (profile.avatar_url) { %>
+        <img class="profile-avatar" src="<%= profile.avatar_url %>" alt="Avatar <%= profile.name %>" data-fallback-src="/images/eventra-logo-rmv.png">
+      <% } else { %>
+        <div class="profile-avatar profile-avatar--initial">
+          <%= String(profile.name).trim().split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join('').toUpperCase() %>
+        </div>
+      <% } %>
+    </div>
+    <h1><%= profile.name %></h1>
+    <p><%= profile.email %></p>
+    <span class="profile-login-pill">
+      <%= profile.auth_provider === 'local' ? 'Email & Password' : profile.auth_provider %>
+    </span>
+  </section>
+
+  <section class="profile-quick-grid">
+    <a class="profile-quick-card" href="/tickets">
+      <span>Tiket Saya</span>
+      <strong><%= activeTicketCount %> tiket aktif</strong>
+    </a>
+    <a class="profile-quick-card" href="/notifications">
+      <span>Notifikasi</span>
+      <strong><%= unreadCount %> belum dibaca</strong>
+    </a>
+  </section>
+
+  <section class="profile-menu-card">
+    <details class="profile-menu-row">
+      <summary>Edit Profil</summary>
+      <form action="/profile/update" method="POST" class="profile-form" data-loading-form>
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <label for="profile-name">Nama lengkap</label>
+        <input id="profile-name" name="name" class="form-control" value="<%= profile.name %>" minlength="2" maxlength="100" required>
+        <button class="btn btn-primary" type="submit">Simpan Perubahan</button>
+      </form>
+    </details>
+
+    <details class="profile-menu-row">
+      <summary>Keamanan &amp; Kata Sandi</summary>
+      <% if (profile.auth_provider === 'local' && profile.has_password) { %>
+        <form action="/profile/password" method="POST" class="profile-form" data-loading-form>
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label for="current-password">Kata sandi saat ini</label>
+          <input id="current-password" name="current_password" type="password" class="form-control" required>
+          <label for="new-password">Kata sandi baru</label>
+          <input id="new-password" name="new_password" type="password" class="form-control" minlength="8" maxlength="72" required>
+          <label for="confirm-password">Konfirmasi kata sandi baru</label>
+          <input id="confirm-password" name="confirm_password" type="password" class="form-control" minlength="8" maxlength="72" required>
+          <button class="btn btn-primary" type="submit">Perbarui Kata Sandi</button>
+        </form>
+      <% } else { %>
+        <p class="profile-oauth-note">Kata sandi dikelola oleh <%= profile.auth_provider %>.</p>
+      <% } %>
+    </details>
+
+    <a class="profile-menu-row" href="/notifications">
+      <span>Notifikasi</span>
+      <% if (unreadCount > 0) { %><span class="profile-unread"><%= unreadCount %></span><% } %>
+    </a>
+
+    <% if (profile.role === 'staff' || profile.role === 'admin') { %>
+      <a class="profile-menu-row" href="/checkin">Scanner Check-in</a>
+    <% } %>
+    <% if (profile.role === 'admin') { %>
+      <a class="profile-menu-row" href="/events/new">Kelola Event</a>
+      <a class="profile-menu-row" href="/reports">Laporan</a>
+    <% } %>
+  </section>
+
+  <section class="profile-menu-card profile-menu-card--logout">
+    <form action="/auth/logout" method="POST">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="profile-logout" type="submit">Keluar dari Akun</button>
+    </form>
+  </section>
+</main>
+
+<%- include('../partials/footer') %>

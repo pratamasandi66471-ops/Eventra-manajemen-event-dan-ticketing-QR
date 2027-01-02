@@ -1,6 +1,38 @@
 (() => {
   'use strict';
 
+  const tableBody = document.querySelector('[data-report-table-body]');
+  const pagination = document.querySelector('[data-report-pagination]');
+  const prevButton = document.querySelector('[data-report-prev]');
+  const nextButton = document.querySelector('[data-report-next]');
+  const pageLabel = document.querySelector('[data-report-page-label]');
+  const PAGE_SIZE = 6;
+  let currentPage = 1;
+
+  function renderReportPagination() {
+    if (!tableBody) return;
+    const rows = Array.from(tableBody.querySelectorAll('tr')).filter((row) => !row.querySelector('.empty-cell'));
+    const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+    currentPage = Math.min(currentPage, totalPages);
+    rows.forEach((row, index) => {
+      row.hidden = index < (currentPage - 1) * PAGE_SIZE || index >= currentPage * PAGE_SIZE;
+    });
+    if (pagination) pagination.hidden = rows.length <= PAGE_SIZE;
+    if (pageLabel) pageLabel.textContent = `${currentPage} / ${totalPages}`;
+    if (prevButton) prevButton.disabled = currentPage <= 1;
+    if (nextButton) nextButton.disabled = currentPage >= totalPages;
+  }
+
+  prevButton?.addEventListener('click', () => {
+    currentPage = Math.max(1, currentPage - 1);
+    renderReportPagination();
+  });
+  nextButton?.addEventListener('click', () => {
+    currentPage += 1;
+    renderReportPagination();
+  });
+  renderReportPagination();
+
   const dataNode = document.getElementById('report-chart-data');
   if (!dataNode || typeof window.Chart === 'undefined') return;
 

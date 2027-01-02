@@ -4,14 +4,37 @@
   // 0. Banner Upload Preview
   const bannerInput = document.getElementById('event-banner');
   const bannerPreview = document.getElementById('banner-preview');
+  const bannerDefault = document.querySelector('[data-banner-default]');
+  const bannerFileName = document.querySelector('[data-banner-file-name]');
+  const bannerReset = document.querySelector('[data-banner-reset]');
   let bannerPreviewUrl = null;
   if (bannerInput && bannerPreview) {
     bannerInput.addEventListener('change', () => {
       const file = bannerInput.files && bannerInput.files[0];
       if (!file) return;
+      if (file.size > 2 * 1024 * 1024) {
+        bannerInput.value = '';
+        if (bannerFileName) bannerFileName.textContent = 'Ukuran file melebihi 2 MB.';
+        return;
+      }
       if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
       bannerPreviewUrl = URL.createObjectURL(file);
       bannerPreview.src = bannerPreviewUrl;
+      bannerPreview.hidden = false;
+      if (bannerDefault) bannerDefault.hidden = true;
+      if (bannerFileName) bannerFileName.textContent = file.name;
+      if (bannerReset) bannerReset.hidden = false;
+    });
+
+    bannerReset?.addEventListener('click', () => {
+      bannerInput.value = '';
+      if (bannerPreviewUrl) URL.revokeObjectURL(bannerPreviewUrl);
+      bannerPreviewUrl = null;
+      bannerPreview.removeAttribute('src');
+      bannerPreview.hidden = true;
+      if (bannerDefault) bannerDefault.hidden = false;
+      if (bannerFileName) bannerFileName.textContent = '';
+      bannerReset.hidden = true;
     });
   }
 
@@ -28,6 +51,26 @@
         window.setTimeout(() => splashScreen.remove(), 450);
       }, 1200);
     }
+
+    document.querySelectorAll('form[data-loading-form]').forEach((form) => {
+      form.addEventListener('submit', (event) => {
+        if (!form.checkValidity()) return;
+        if (form.target === '_blank') return;
+        const submitButton = form.querySelector('[type="submit"]');
+        if (!submitButton || submitButton.disabled) return;
+
+        submitButton.disabled = true;
+        submitButton.classList.add('is-loading');
+        const loadingText = submitButton.getAttribute('data-loading-text');
+        if (loadingText) submitButton.textContent = loadingText;
+
+        const spinner = document.createElement('span');
+        spinner.className = 'btn-spinner';
+        spinner.setAttribute('aria-hidden', 'true');
+        submitButton.prepend(spinner);
+
+      });
+    });
   }
 
   // 1. Mobile Navigation Toggle

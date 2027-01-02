@@ -1,0 +1,238 @@
+.public-inbox {
+  width: min(720px, 100%);
+  min-height: calc(100vh - var(--topbar-height) - 76px);
+  margin: 0 auto;
+  padding: 34px 20px 96px;
+  background: #FFFFFF;
+  color: #0A0A0A;
+}
+
+.public-inbox-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.public-inbox-controls h1 {
+  margin: 0;
+  color: #0A0A0A;
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.public-inbox-read-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 2px;
+  border: 0;
+  background: transparent;
+  color: #047857;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.public-inbox-read-all:hover,
+.public-inbox-read-all:focus-visible {
+  color: #065F46;
+}
+
+.public-inbox-tabs {
+  display: flex;
+  gap: 26px;
+  margin-bottom: 26px;
+  border-bottom: 1px solid #E5E7EB;
+}
+
+.public-inbox-tabs a {
+  position: relative;
+  padding: 10px 0 12px;
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.public-inbox-tabs a.is-active {
+  color: #0A0A0A;
+}
+
+.public-inbox-tabs a.is-active::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: #10B981;
+}
+
+.public-inbox-tabs a:hover {
+  color: #065F46;
+}
+
+.notification-date-group + .notification-date-group {
+  margin-top: 26px;
+}
+
+.notification-date-group h2 {
+  margin: 0 0 4px;
+  color: #0A0A0A;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.notification-flat-item {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 24px;
+  gap: 14px;
+  align-items: start;
+  padding: 16px 0;
+  border-bottom: 1px solid #E5E7EB;
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.notification-flat-item:hover {
+  background: #F9FAFB;
+}
+
+.notification-flat-icon {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #F3F4F6;
+  color: #0A0A0A;
+}
+
+.notification-flat-icon--payment {
+  background: #ECFDF5;
+  color: #065F46;
+}
+
+.notification-flat-icon--checkin {
+  background: #F3F4F6;
+  color: #0A0A0A;
+}
+
+.notification-flat-icon--warning {
+  background: #F3F4F6;
+  color: #374151;
+}
+
+.notification-unread-dot {
+  position: absolute;
+  top: -1px;
+  right: -1px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: #10B981;
+}
+
+.notification-flat-content {
+  min-width: 0;
+}
+
+.notification-flat-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 7px;
+}
+
+.notification-category {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #F3F4F6;
+  color: #4B5563;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.notification-flat-meta time {
+  color: #6B7280;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.notification-flat-content strong {
+  display: block;
+  color: #111827;
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.notification-flat-content p {
+  margin: 3px 0 0;
+  color: #6B7280;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.notification-flat-open {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6B7280;
+  cursor: pointer;
+}
+
+.public-inbox-empty {
+  display: grid;
+  justify-items: center;
+  padding: 76px 20px;
+  color: #6B7280;
+  text-align: center;
+}
+
+.public-inbox-empty h2 {
+  margin: 14px 0 4px;
+  color: #0A0A0A;
+  font-size: 18px;
+}
+
+.public-inbox-empty p {
+  margin: 0;
+  font-size: 13px;
+}
+
+@media (max-width: 480px) {
+  .public-inbox {
+    padding: 24px 16px 96px;
+  }
+
+  .public-inbox-controls {
+    align-items: flex-start;
+  }
+
+  .public-inbox-controls h1 {
+    font-size: 28px;
+  }
+
+  .public-inbox-tabs {
+    gap: 22px;
+  }
+
+  .notification-flat-meta {
+    align-items: flex-start;
+  }
+
+  .notification-flat-meta time {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

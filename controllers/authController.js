@@ -1,6 +1,7 @@
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { pool } = require('../config/db');
+const { createNotification } = require('../services/notificationService');
 const {
   getProviderConfig,
   buildAuthUrl,
@@ -37,6 +38,13 @@ exports.register = async (req, res, next) => {
       "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, 'participant')",
       [name, email, passwordHash]
     );
+    await createNotification({
+      userId: result.insertId,
+      type: 'success',
+      title: 'Selamat datang di Eventra',
+      message: 'Akun Anda berhasil dibuat. Mulai jelajahi event dan pesan tiket.',
+      linkUrl: '/events'
+    });
 
     req.session.regenerate((regenErr) => {
       if (regenErr) return next(regenErr);

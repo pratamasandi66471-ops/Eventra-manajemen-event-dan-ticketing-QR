@@ -12,18 +12,21 @@
       href="/reports/export/sales.csv?event_id=<%= encodeURIComponent(filters.eventId) %>&from=<%= encodeURIComponent(filters.from) %>&to=<%= encodeURIComponent(filters.to) %>"
     >
       <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>
-      <span>CSV Penjualan</span>
+      <span class="label-desktop">CSV Penjualan</span>
+      <span class="label-mobile">Penjualan</span>
     </a>
     <a
       class="btn btn-secondary btn-sm"
       href="/reports/export/attendance.csv?event_id=<%= encodeURIComponent(filters.eventId) %>&from=<%= encodeURIComponent(filters.from) %>&to=<%= encodeURIComponent(filters.to) %>"
     >
       <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-download"/></svg>
-      <span>CSV Kehadiran</span>
+      <span class="label-desktop">CSV Kehadiran</span>
+      <span class="label-mobile">Kehadiran</span>
     </a>
     <button class="btn btn-primary btn-sm" type="button" data-print>
       <svg class="icon icon-sm" aria-hidden="true"><use href="#icon-printer"/></svg>
-      <span>Cetak / PDF</span>
+      <span class="label-desktop">Cetak / PDF</span>
+      <span class="label-mobile">Cetak</span>
     </button>
   </div>
 </div>
@@ -139,7 +142,7 @@
           <th>Waktu Beli (WIB)</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody data-report-table-body>
         <% if (rows.length) { %>
           <% rows.forEach((row) => { %>
             <tr>
@@ -162,6 +165,11 @@
         <% } %>
       </tbody>
     </table>
+  </div>
+  <div class="report-pagination" data-report-pagination hidden>
+    <button type="button" data-report-prev aria-label="Halaman sebelumnya">‹</button>
+    <span data-report-page-label>1 / 1</span>
+    <button type="button" data-report-next aria-label="Halaman berikutnya">›</button>
   </div>
 </section>
 

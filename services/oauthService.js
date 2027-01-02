@@ -1,5 +1,6 @@
 const { pool } = require('../config/db');
 const { getBaseUrl } = require('../utils/baseUrl');
+const { createNotification } = require('./notificationService');
 
 const PROVIDERS = {
   google: {
@@ -238,6 +239,13 @@ async function findOrCreateOAuthUser(profile) {
     [profile.name, profile.email, profile.provider, profile.providerId, profile.avatarUrl]
   );
   const [created] = await pool.query('SELECT * FROM users WHERE id = ? LIMIT 1', [result.insertId]);
+  await createNotification({
+    userId: created[0].id,
+    type: 'success',
+    title: 'Selamat datang di Eventra',
+    message: 'Akun OAuth Anda berhasil dibuat dan siap digunakan.',
+    linkUrl: '/events'
+  });
   return created[0];
 }
 
